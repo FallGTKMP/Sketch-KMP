@@ -139,6 +139,9 @@ def _begin(context, S, mode, edit, made):
             m = o.data
             bpy.data.objects.remove(o)
             bpy.data.meshes.remove(m)
+        if surface and S.plane.mode == 'UNFOLD':
+            return False, ("This surface curves in two directions (like a sphere): unfolded, the shape does not close. "
+                           "Use Multiple Planes > Project for this cut")
         return False, "Could not build the cutter from this sketch"
     coll = _collection(context, COLLECTION)
     coll.objects.link(cutter)
@@ -165,7 +168,8 @@ def _begin(context, S, mode, edit, made):
     if surface:                                              # el ratón arrastra la profundidad por la normal del centro del sketch
         pts = [p for g in S.sketch.loop_groups(loops) for p in g[0]]
         c2 = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
-        p0, n = Vector(S.plane.patch.to_world(c2)), Vector(S.plane.patch.normal_at(c2))
+        pt = S.plane.patch
+        p0, n = Vector(pt.to_world(c2)), Vector(pt.frame[3] if pt.flat else pt.normal_at(c2))
     S.livecut = {"ob": cutter.name, "p0": p0, "n": n, "buf": "", "dups": dups}
     S.dialog, S.stage = None, 'DRAW'
     return True, "Move the mouse to set the depth. Click = confirm (then the Edit Boolean window opens for chamfer / fillet / arc), type a number + Enter, Esc = cancel"

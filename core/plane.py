@@ -72,15 +72,40 @@ def view_plane(rv3d, origin):
     return Plane(origin, r @ Vector((1, 0, 0)), r @ Vector((0, 1, 0))), [("origin", Vector(origin))]
 
 
+def _face_axis(world_verts, n):
+    """Eje X del plano de una cara: alineado con una de sus aristas (así el plano no sale girado respecto a la cara).
+    Cara de pie (esfera, cilindro): la arista más horizontal. Cara tumbada: la más parecida al X del mundo."""
+    k, best = len(world_verts), None
+    flat = abs(n.z) > 0.985
+    for i in range(k):
+        d = world_verts[(i + 1) % k] - world_verts[i]
+        d = d - n * d.dot(n)
+        if d.length < 1e-9:
+            continue
+        L = d.length
+        d = d / L
+        score = (-abs(d.x), -L) if flat else (round(abs(d.z), 3), -L)
+        if best is None or score < best[0]:
+            best = (score, d)
+    if best is None:
+        u = Vector((1, 0, 0)) - n * n.x
+        if u.length < 1e-3:
+            u = Vector((0, 1, 0)) - n * n.y
+        return u.normalized()
+    u = best[1]
+    if flat:
+        if u.x < -1e-6 or (abs(u.x) <= 1e-6 and u.y < 0):
+            u = -u
+    elif n.cross(u).z < 0:                      # la Y del sketch hacia arriba
+        u = -u
+    return u
+
+
 def from_polygon(world_verts, world_normal):
     """Plano y puntos medios (centro, esquinas, medios de arista) de una cara dada por sus vértices en el mundo."""
     n = Vector(world_normal).normalized()
     center = sum(world_verts, Vector()) / len(world_verts)
-    u = Vector((1, 0, 0))
-    u = u - n * u.dot(n)
-    if u.length < 1e-3:
-        u = Vector((0, 1, 0)) - n * Vector((0, 1, 0)).dot(n)
-    u.normalize()
+    u = _face_axis(world_verts, n)
     marks = [("face center", center)]
     k = len(world_verts)
     for i in range(k):

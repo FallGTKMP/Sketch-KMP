@@ -1,13 +1,20 @@
 # Update
 
 ## Lite 0.1.1
-- **Live Boolean on curved surfaces (Multiple Planes, Unfold and Project).** It used to refuse with "needs a flat
-  plane". Now the cutter wraps onto the surface: the depth follows the surface normal, so a cut on a cylinder keeps
-  the same depth all around. Chamfer / fillet / arc edges, holes, Join and the depth drag work the same as on a
-  flat plane. The saved Sketch object also stays on the surface.
-- **Segments of the selected curve in the Tool Settings header.** Select one circle, arc or ellipse and its segment
-  count appears in the header (drag it or double-click to type it). With one spline selected, a header button
-  opens the segments of each curve of the spline: - / + or click the value to type it.
+- **Live Boolean on curved surfaces (Multiple Planes).** It used to refuse with "needs a flat plane". Now the cutter
+  wraps onto the surface with as little geometry as possible: for a plain cut, its floor copies the faces of the
+  surface (one piece per face it touches), so a low-poly mesh stays low-poly and easy to edit. With chamfer / fillet
+  edges the caps are a quad grid (4-sided shapes) or concentric quad rings (round shapes). **Project** cuts straight along the projection direction (like a
+  drill); **Unfold** follows the surface normal (like an engraving wrapped on a cylinder). Chamfer / fillet / arc
+  edges, holes, Join and the depth drag work the same as on a flat plane. The saved Sketch object stays on the surface.
+- Unfold on a surface that curves in two directions (a sphere) cannot close the shape: it now says so and suggests
+  Project, instead of making a broken cut.
+- Fixed a cutter that could come out inside-out and remove nothing.
+- **Segments of the selected curve in the Tool Settings header.** One circle, arc or ellipse: its segment count
+  (drag it or double-click to type it). One spline: a header button opens the segments of each of its curves
+  (- / + or click the value to type it).
+- **Pick Face** aligns the sketch plane with the edges of the face (on spheres, cylinders and tilted faces it no
+  longer comes out rotated). On standing faces the sketch's Y axis points up.
 - If a finish choice fails, the warning is shown like Blender's own and the choices open again.
 
 ## Lite 0.1.0
