@@ -47,7 +47,7 @@ def begin_session(context, op, obj=None, sketch_type=None):
     space = area.spaces.active
     edit_geo.reset()
     S = session.start(context, area, region, space.region_3d)
-    S.saved_toolbar, space.show_region_toolbar = space.show_region_toolbar, False
+    S.saved_toolbar = space.show_region_toolbar                    # la barra T se muestra (con las herramientas del sketch)
     S.ts.sides = s.polygon_sides
     S.sketch.res = s.resolution
     S.targets = [o.name for o in context.selected_objects if o.type == 'MESH']
@@ -88,8 +88,10 @@ def begin_session(context, op, obj=None, sketch_type=None):
         if not note.implemented:
             S.msg = "%s: its tools are not built yet, it works as Discrete for now" % modes.label(S.sketch.mode)
     wm.modal_handler_add(op)
-    S.timer = wm.event_timer_add(1 / 60, window=context.window)      # 60 fps para las animaciones de la interfaz
+    S.timer = wm.event_timer_add(1 / 30, window=context.window)      # tecla mantenida (pie de variantes) y barra T
     ui.install()
+    from ...ui import native
+    native.on_begin(S, context)
     area.tag_redraw()
     return {'RUNNING_MODAL'}
 
@@ -102,6 +104,8 @@ def end_session(context, changed=False):
             context.window_manager.event_timer_remove(S.timer)
         except Exception:
             pass
+        from ...ui import native
+        native.on_end(S, context)
         try:
             S.area.spaces.active.show_region_toolbar = S.saved_toolbar
             S.area.tag_redraw()

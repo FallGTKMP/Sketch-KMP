@@ -25,37 +25,31 @@ def register():
     bpy.types.Object.kmp_cut = bpy.props.PointerProperty(type=KMP_Cut)
     bpy.types.VIEW3D_MT_editor_menus.append(header_button)
     register_keymap()
-    from ..ui import mode_menu
-    mode_menu.load_icons()
+    from .. import i18n
+    i18n.register()                                                # traducciones (sistema de Blender)
     try:                                                           # tema guardado en las preferencias
         from ..properties.preferences import ARCH_Preferences
         from ..ui import theme
         prefs = bpy.context.preferences.addons[ARCH_Preferences.bl_idname].preferences
         theme.apply(prefs.theme)
-        from ..ui import anim
-        anim.ENABLED[0] = bool(getattr(prefs, "ui_animations", True))
-        from ..ui import live_icons
-        live_icons.STYLE[0] = getattr(prefs, "icon_style", "FUSION")
-        live_icons.CONS_SEL[0] = tuple(getattr(prefs, "cons_highlight", (0.80, 0.22, 0.22)))
-        from .. import i18n
-        i18n.set_language(getattr(prefs, "language", "EN"))
     except Exception:
         pass
 
 
 def unregister():
     """Deshace todo lo que hizo register()."""
-    ui.remove()
     try:
-        from ..ui import icon_images
-        icon_images.clear()
+        from ..ui import native
+        if session.S is not None:
+            native.on_end(session.S, bpy.context)
     except Exception:
         pass
+    ui.remove()
     session.end()
     unregister_keymap()
     try:
-        from ..ui import mode_menu
-        mode_menu.free_icons()
+        from .. import i18n
+        i18n.unregister()
     except Exception:
         pass
     try:

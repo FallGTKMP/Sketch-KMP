@@ -1,23 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Sketch KMP - Copyright (C) 2026 FALL GT KMP (Kreative Mechanic Project)
 # This program is free software: see the LICENSE file (GNU GPL v3 or later). It comes with NO WARRANTY.
-"""Ventanas de confirmación (finalizar, salir y cómo terminar)."""
+"""Elecciones del sketch (finalizar, salir y cómo terminar): se eligen en un menú nativo (ui/native/menus.py)."""
 
 from __future__ import annotations
 
 from .finish_sketch import apply_to_mesh, create_object, finish
-from .screen_zones import ui_scale
 from .session_flow import end_session
-from ...ui import layout
 
 
 def dialog_event(op, context, S, event, value, m):
-    """Eventos mientras hay una ventana de confirmación abierta."""
-    if event.type == 'LEFTMOUSE' and value == 'PRESS':
-        w, h = S.region.width, S.region.height
-        for bid, _l, rect in layout.dialog(w, h, S.dialog, ui_scale())[2]:
-            if layout.inside(rect, *m):
-                return dialog_action(op, context, S, bid)
+    """Eventos con una elección pendiente cuyo menú se cerró sin elegir: un clic lo vuelve a mostrar, Esc vuelve atrás."""
+    if event.type in ('LEFTMOUSE', 'RIGHTMOUSE') and value == 'PRESS':
+        from ...ui import native
+        native.reopen_dialog(S)
     elif event.type == 'ESC' and value == 'PRESS':
         if S.dialog in ('CUTS', 'CUTS_EDIT'):
             S.dialog = 'POST' if S.dialog == 'CUTS' else 'POSTMESH'      # vuelve a la ventana anterior

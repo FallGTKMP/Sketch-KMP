@@ -28,12 +28,12 @@ def over_viewcube(S, mx, my):
     sc = ui_scale()
     _left, right, top, _limit = S.edges(sc)
     size = s.size * sc * 1.12 + 20 * sc
-    h = size + (5 * 34 * sc + 20 * sc if s.show_navbar else 0)
+    h = size + (6 * 34 * sc + 20 * sc if s.show_navbar else 0)        # 6 botones del Orbit Gizmo Cube
     return mx >= right - size and my >= top - h
 
 
 def toggle_sidebar(S):
-    """La tecla N abre/cierra la barra lateral. El cubo y la cinta se recolocan solos en el siguiente dibujo."""
+    """La tecla N abre/cierra la barra lateral."""
     try:
         sp = S.area.spaces.active
         sp.show_region_ui = not sp.show_region_ui

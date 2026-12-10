@@ -43,7 +43,7 @@ class SessionViewMixin:
         return left, right, top, right - self.cube_width(sc) - 12 * sc
 
     def ui_signature(self):
-        """Cambia cuando se abre, cierra o redimensiona la barra lateral: sirve para redibujar la cinta y el cubo."""
+        """Cambia cuando se abre, cierra o redimensiona la barra lateral o la barra T: sirve para redibujar."""
         return tuple((r.type, r.width) for r in self.area.regions if r.type in {'UI', 'TOOLS'})
 
     def tol(self):

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Sketch KMP - Copyright (C) 2026 FALL GT KMP (Kreative Mechanic Project)
 # This program is free software: see the LICENSE file (GNU GPL v3 or later). It comes with NO WARRANTY.
-"""Capa 2D encima del viewport: puntos, imán, cotas y orden de dibujo de toda la interfaz."""
+"""Capa 2D sobre el sketch: puntos, imán, símbolos de restricción y cotas (contenido del dibujo, no interfaz)."""
 
 from __future__ import annotations
 
@@ -9,18 +9,12 @@ import bpy
 import gpu
 import math
 
-from . import anim
-from .dialog_draw import draw_dialog
 from .dimension_draw import draw_dim, glyph_pos, to_px
 from .icons import draw_icon
 from .gpu_draw import box, draw_square, is_this_view, strip, text, tw
-from .pbox_draw import dashed, draw_pbox
-from .live_draw import draw_fields, draw_live_dims, draw_segments_widget
-from .pie_draw import draw_pie
-from .search_draw import draw_search
-from .livecut_draw import draw_livecut_box
-from .ribbon_draw import draw_ribbon
-from .theme import GREEN, TXT
+from .pbox_draw import dashed, draw_pbox_marks
+from .live_draw import draw_curve_highlight, draw_live_dims
+from .theme import GREEN
 from ..core import constants as C
 from ..core import plane as plane_mod
 from ..core import geometry_2d as geom
@@ -28,35 +22,19 @@ from ..core import session
 
 
 def draw_2d():
-    """Dibuja toda la capa 2D: puntos, cotas, cinta, menú y ventanas."""
+    """Capa 2D sobre el sketch: puntos, símbolos de restricción, cotas, medida en vivo y marcas de la herramienta.
+    Es contenido del dibujo (como las líneas de Knife): los menús y opciones son interfaz nativa de Blender."""
     S = session.S
-    if S is None or not is_this_view(S):
+    if S is None or not is_this_view(S) or S.livecut:
         return
     sc = bpy.context.preferences.system.ui_scale
-    anim.frame()
     gpu.state.blend_set('ALPHA')
-    if S.livecut:                                           # el sketch ya terminó: solo se ve el corte y su cuadro de profundidad
-        draw_hint(S, sc)
-        draw_livecut_box(S, sc)
-        gpu.state.blend_set('NONE')
-        return
     if S.plane is not None:
         draw_points(S)
         draw_annotations(S, sc)
         draw_live_dims(S, sc)
-        draw_segments_widget(S, sc)
-        draw_fields(S, sc)
-        draw_pbox(S, sc)
-    draw_ribbon(S, sc)
-    draw_hint(S, sc)
-    if S.pie:
-        draw_pie(S, sc)
-    if S.livecut:
-        draw_livecut_box(S, sc)
-    if S.search:
-        draw_search(S, sc)
-    if S.dialog:
-        draw_dialog(S, sc)
+        draw_curve_highlight(S, sc)
+        draw_pbox_marks(S, sc)
     gpu.state.blend_set('NONE')
 
 
@@ -285,25 +263,3 @@ def draw_annotations(S, sc):
         box(r, (*col, 0.12), (*col, 0.95), 1)
 
 
-def draw_hint(S, sc):
-    """Línea de ayuda abajo a la izquierda."""
-    if S.livecut:
-        ob = bpy.data.objects.get(S.livecut["ob"])
-        d = ob.kmp_cut.depth if ob is not None else 0.0
-        s = "Live boolean depth: %s%s    Move the mouse = depth   Click / Enter = confirm   Type a number   Esc = cancel" % (
-            S.fmt(abs(d)), " (outwards)" if d < 0 else "") + ("   [typing: %s]" % S.livecut["buf"] if S.livecut["buf"] else "")
-    elif S.stage == 'PLANE' and S.rigid:
-        s = "Click one %s: fixed 45 deg plane%s.  Shift + wheel = other solution" % (
-            "vertex" if S.pick_mode == 'VERT' else "edge", "" if S.pick_mode == 'VERT' else " at its midpoint")
-    elif S.stage == 'PLANE' and S.pick_mode.startswith('MULTI'):
-        s = "Multiple Planes (%s): click continuous faces (%d picked).  Click a picked face = deselect.  Enter / right click = create.  Backspace = remove last.  Esc = clear" % (
-            "Unfold" if S.pick_mode == 'MULTI_U' else "Project", len(S.mfaces))
-    elif S.stage == 'PLANE':
-        s = {"FACE": "Pick a face (its midpoints are detected at once)", "EDGE": "Click edges (1, 2, 3 or more; every one counts, 45 deg target).  Enter / right click / click the last one = create.  Backspace = undo last.  Shift + wheel = other solution", "VERT": "Click one vertex: all its edges count (45 deg target).  Shift + wheel = other solution"}.get(S.pick_mode, "Pick") + "  -  or choose a plane in the sidebar > Sketch KMP"
-    elif S.stage == 'POST':
-        s = "Choose how to finish the sketch"
-    else:
-        s = "Tab: next measurement   N: sidebar   Right click: radial menu (Finish Sketch)   Esc: close / cancel   Delete: remove (Select / Select Constraints)   Drag in empty space: box select   Ctrl+Z / Ctrl+Shift+Z: undo / redo   Red = free (drag it)"
-    if S.msg:
-        s = S.msg + "    |    " + s
-    text(14 * sc, 16 * sc, s, 12 * sc, (0.95, 0.85, 0.5, 1.0) if S.msg else TXT)

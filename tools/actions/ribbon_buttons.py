@@ -1,11 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Sketch KMP - Copyright (C) 2026 FALL GT KMP (Kreative Mechanic Project)
 # This program is free software: see the LICENSE file (GNU GPL v3 or later). It comes with NO WARRANTY.
-"""Clics sobre la cinta de botones y el recuadro de segmentos."""
+"""Clics en el visor: etiquetas de cota, elegir plano y dibujar (las herramientas se eligen en la barra T)."""
 
 from __future__ import annotations
-
-import time
 
 from . import dim_drag
 from ... import tools
@@ -16,23 +14,12 @@ from .plane_pick import pick_plane
 from .screen_zones import ui_scale
 from .select_drag import drag_end
 from .trim_action import trim_end
-from ...core import constants as C
-from ...properties import settings
 from ...ui import layout
 
 
 def mouse_press(S, event, m):
-    """Clic izquierdo pulsado: botones, desplegables, etiquetas de dimensión o viewport."""
+    """Clic izquierdo pulsado: etiquetas de cota, elegir plano o dibujar."""
     sc = ui_scale()
-    if S.drop:
-        for sid, _n, _d, rect in layout.dropdown(S.items, S.drop, sc, S.layout.get("limit")):
-            if layout.inside(rect, *m):
-                S.subs[S.drop] = sid
-                S.set_tool(S.drop)
-                break
-        S.drop, S.press_btn = None, None
-        S.area.tag_redraw()
-        return {'RUNNING_MODAL'}
     if S.stage == 'DRAW' and S.pbox and S.pbox.get("edit") and S.field is not None:
         from .modify_action import commit_radius
         commit_radius(S)                      # un clic en otra parte aplica el número que se estaba escribiendo (sin necesitar Enter)
@@ -43,20 +30,11 @@ def mouse_press(S, event, m):
                 pbox_press(S, hit)
             return {'RUNNING_MODAL'}
     if S.stage == 'DRAW':
-        for name, rect in S.seg_rects:
-            if layout.inside(rect, *m):
-                return segment_click(S, name)
         if not S.ts.pts and S.tool not in ('SELECT', 'SELECT_CONS', 'SELECT_SPEC'):          # Select normal no toca las cotas
             for i, rect in S.label_rects:
                 if layout.inside(rect, *m) and i < len(S.sketch.cons):
                     dim_drag.start(S, i, m, event.shift)
                     return {'RUNNING_MODAL'}
-    it = layout.hit(S.items, *m)
-    if it:
-        S.press_btn, S.press_t = it, time.time()
-        if it["arrow"] and m[0] > it["rect"][2] - 22 * sc:           # la flechita abre la lista al instante
-            S.drop, S.just_opened = it["id"], True
-        return {'RUNNING_MODAL'}
     if S.stage == 'PLANE':
         return pick_plane(S)
     if S.stage == 'DRAW' and S.cursor is not None:
@@ -65,39 +43,8 @@ def mouse_press(S, event, m):
     return {'RUNNING_MODAL'}
 
 
-def segment_click(S, name):
-    """Clic en el recuadro de segmentos (subir, bajar o escribir). En una spline hay una fila por curva: 'val:2', 'up:2'..."""
-    eid = next(iter(S.sel), None)
-    if eid is None or eid not in S.sketch.ents:
-        return {'RUNNING_MODAL'}
-    sk = S.sketch
-    if sk.ents[eid]["t"] == "S":
-        if name in ("pgprev", "pgnext"):
-            S.seg_page = getattr(S, "seg_page", 0) + (1 if name == "pgnext" else -1)
-        else:
-            kind, _, idx = name.partition(":")
-            i = int(idx)
-            S.seg_curve = i
-            n = sk.spline_counts(eid)[i]
-            if kind == "val":
-                S.edit_seg, S.field, S.buf = True, 0, str(n)
-            else:
-                S.set_span_segments(eid, i, n + (1 if kind == "up" else -1))
-        S.area.tag_redraw()
-        return {'RUNNING_MODAL'}
-    n = sk.seg_count(eid)
-    if name == "val":
-        S.edit_seg, S.field, S.buf = True, 0, str(n)
-    else:
-        S.set_segments(n + (1 if name == "up" else -1))
-        settings.sync_segments(S)
-    S.area.tag_redraw()
-    return {'RUNNING_MODAL'}
-
-
 def mouse_release(S, m):
-    """Clic izquierdo soltado: termina un arrastre o un trim, o activa el botón."""
-    it, S.press_btn = S.press_btn, None
+    """Clic izquierdo soltado: termina un arrastre, un trim o una selección por caja."""
     if S.pbox and S.pbox.get("drag"):
         S.pbox["drag"], S.pbox["_dg"] = None, None
         S.msg = ""
@@ -109,32 +56,8 @@ def mouse_release(S, m):
         drag_end(S)
     elif S.trim_path:
         trim_end(S)
-    elif S.drop:
-        if not (it and it["id"] == S.drop and S.just_opened):
-            S.drop = None
-        S.just_opened = False
-    elif it:
-        now = layout.hit(S.items, *m)
-        if now and now["id"] == it["id"]:
-            ribbon_action(S, it)
     S.area.tag_redraw()
     return {'RUNNING_MODAL'}
-
-
-def ribbon_action(S, it):
-    """Activa el botón de la cinta que se pulsó."""
-    tid = it["id"]
-    S.msg = ""
-    if tid not in C.IMPLEMENTED:
-        S.msg = "%s is not available yet" % it["label"]
-    elif it["kind"] == "cons":
-        S.set_constraint(tid)
-    elif tid == "CONSTRUCTION":
-        toggle_construction(S)
-    else:
-        S.set_tool(tid)
-        if tid == "EDIT_ARRAY":
-            S.msg = "Click an array (a copy or the original) to edit it"
 
 
 def toggle_construction(S):

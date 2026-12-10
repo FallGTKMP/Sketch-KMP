@@ -26,10 +26,11 @@ def register_keymap():
             kmi = km.keymap_items.new(C.CMD_OP, typ, 'PRESS', ctrl=ctrl, shift=shift, alt=alt)
             kmi.properties.cmd = cid
             _keymaps.append((km, kmi))
-        # Fuera del sketch: el mismo atajo (Ctrl+Y por defecto, el del comando MODE_MENU) abre el anillo de tipos de sketch
+        # Fuera del sketch: el mismo atajo (Ctrl+Y por defecto, el del comando MODE_MENU) abre el pie de tipos de sketch
         typ, ctrl, shift, alt = commands.DEFAULTS["MODE_MENU"]
         km3 = kc.keymaps.new(name="3D View", space_type='VIEW_3D')
-        k3 = km3.keymap_items.new("architect.type_ring", typ, 'PRESS', ctrl=ctrl, shift=shift, alt=alt)
+        k3 = km3.keymap_items.new("wm.call_menu_pie", typ, 'PRESS', ctrl=ctrl, shift=shift, alt=alt)
+        k3.properties.name = "ARCH_MT_pie_type"                 # pie nativo: Discrete / Continuous
         _global.append((km3, k3))
 
 

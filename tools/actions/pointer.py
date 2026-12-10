@@ -8,7 +8,6 @@ from __future__ import annotations
 import bpy
 import time
 
-from .screen_zones import ui_scale
 from . import dim_drag, dim_place
 from .box_select import move_box
 from .select_drag import drag_move
@@ -16,30 +15,13 @@ from ...core import geometry_2d as geom
 from ...core import plane as plane_mod
 from ...core import plane_geo
 from ...core import trim_path
-from ...ui import layout
 
 
 def on_mouse_move(S, m):
     """Mueve el cursor, resalta y actualiza la vista previa."""
     S.mouse = m
-    sc = ui_scale()
-    if S.pie:
-        dx, dy = m[0] - S.pie["c"][0], m[1] - S.pie["c"][1]
-        S.pie["sector"] = layout.pie_sector(dx, dy, sc, len(layout.pie_entries(S)))
-        S.pie["moved"] = S.pie["moved"] or S.pie["sector"] is not None
-        S.area.tag_redraw()
-        return
-    it = layout.hit(S.items, *m)
-    S.hover_item = it["id"] if it else None
-    if S.drop:
-        for sid, _n, _d, rect in layout.dropdown(S.items, S.drop, sc, S.layout.get("limit")):
-            if layout.inside(rect, *m):
-                S.hover_item = sid
     if S.dialog:
-        w, h = S.region.width, S.region.height
-        for bid, _l, rect in layout.dialog(w, h, S.dialog, sc)[2]:
-            if layout.inside(rect, *m):
-                S.hover_item = "dlg_" + bid
+        pass
     elif S.stage == 'PLANE':
         now = time.time()
         if now - S.last_pick >= 0.06:                    # el raycast es lo más pesado: se limita

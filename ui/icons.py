@@ -218,12 +218,6 @@ ICONS.update(SUB_ICONS)
 
 
 def draw_icon(tid, cx, cy, k, col, width=1.5, lit=False):
-    try:
-        from . import icon_images
-        if icon_images.draw(tid, cx, cy, k, lit):          # iconos PNG con curvas suaves
-            return True
-    except Exception:
-        pass
     if tid.startswith("CK_") and tid not in ICONS:         # restricción sin icono: quien llama dibuja la marca en texto
         return False
     for pl in ICONS.get(tid, [[(-.6, -.6), (.6, -.6), (.6, .6), (-.6, .6), (-.6, -.6)]]):

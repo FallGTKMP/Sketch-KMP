@@ -161,4 +161,4 @@ def _begin(context, S, mode, edit, made):
     n = (cutter.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized()
     S.livecut = {"ob": cutter.name, "p0": cutter.matrix_world.translation.copy(), "n": n, "buf": "", "dups": dups}
     S.dialog, S.stage = None, 'DRAW'
-    return True, "Move the mouse to set the depth. Click = confirm (then the Edit Boolean box opens for chamfer / fillet / arc), type a number + Enter, Esc = cancel"
+    return True, "Move the mouse to set the depth. Click = confirm (then the Edit Boolean window opens for chamfer / fillet / arc), type a number + Enter, Esc = cancel"

@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-from ..i18n import UI
 import bpy
 
 from ..core import session
@@ -24,28 +23,34 @@ class ARCH_PT_live_cut(bpy.types.Panel):
         return session.S is None and ob is not None and getattr(ob, "kmp_cut", None) is not None and ob.kmp_cut.is_cutter
 
     def draw(self, context):
-        k = context.active_object.kmp_cut
-        col = UI(self.layout).column(align=True)
-        col.prop(k, "depth")
-        col.operator("architect.live_cut_flip", icon='ARROW_LEFTRIGHT')
-        col.prop(k, "mode")
-        col.prop(k, "solver")
-        col.prop(k, "show_cutter")
-        UI(self.layout).operator("architect.live_cut_edit", icon='MODIFIER')
-        box = UI(self.layout).box()
-        box.label(text="Cut edges (optional; combine them)")
-        for title, kinds in (("Mouth (where the cut starts)", (("chamfer", "Chamfer"), ("fillet", "Fillet"), ("arc", "Arc Chamfer"))),
-                             ("Floor (where it ends)", (("fchamfer", "Floor Chamfer"), ("ffillet", "Floor Fillet")))):
-            box.label(text=title)
-            for kind, label in kinds:
-                box.prop(k, kind + "_on", text=label, toggle=True)
-                if getattr(k, kind + "_on"):
-                    sub = box.column(align=True)
-                    sub.prop(k, kind + "_width")
-                    sub.prop(k, kind + "_segments")
-                    if kind == "arc":
-                        sub.prop(k, "arc_profile")
-        col = UI(self.layout).column(align=True)
+        draw_cut(self.layout, context.active_object.kmp_cut)
+
+
+def draw_cut(layout, k, with_edit=True):
+    """Ajustes del corte vivo (los usa el panel y la ventana Edit Boolean)."""
+    col = layout.column(align=True)
+    col.prop(k, "depth")
+    col.operator("architect.live_cut_flip", icon='ARROW_LEFTRIGHT')
+    col.prop(k, "mode")
+    col.prop(k, "solver")
+    col.prop(k, "show_cutter")
+    if with_edit:
+        layout.operator("architect.live_cut_edit", icon='MODIFIER')
+    box = layout.box()
+    box.label(text="Cut edges (optional; combine them)")
+    for title, kinds in (("Mouth (where the cut starts)", (("chamfer", "Chamfer"), ("fillet", "Fillet"), ("arc", "Arc Chamfer"))),
+                         ("Floor (where it ends)", (("fchamfer", "Floor Chamfer"), ("ffillet", "Floor Fillet")))):
+        box.label(text=title)
+        for kind, label in kinds:
+            box.prop(k, kind + "_on", text=label, toggle=True)
+            if getattr(k, kind + "_on"):
+                sub = box.column(align=True)
+                sub.prop(k, kind + "_width")
+                sub.prop(k, kind + "_segments")
+                if kind == "arc":
+                    sub.prop(k, "arc_profile")
+    if with_edit:
+        col = layout.column(align=True)
         col.label(text="Edit Sketch changes the cut live")
         col.separator()
         col.operator("architect.sketch", text="Edit Sketch", icon='EDITMODE_HLT').edit = True

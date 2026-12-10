@@ -1,60 +1,39 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Sketch KMP - Copyright (C) 2026 FALL GT KMP (Kreative Mechanic Project)
 # This program is free software: see the LICENSE file (GNU GPL v3 or later). It comes with NO WARRANTY.
-"""Menú circular (clic derecho): abrirlo, elegir y ejecutar."""
+"""Pie menus nativos del sketch: abrirlos y ejecutar la opción elegida."""
 
 from __future__ import annotations
 
-from .screen_zones import ui_scale
 from ...core import constants as C
 
 
-def open_pie(S, m):
-    """Abre el menú circular donde está el ratón."""
-    sc, w, h = ui_scale(), S.region.width, S.region.height
-    pad = (C.PIE_RADIUS * 0.9 + 170) * sc
-    c = (min(max(m[0], pad), w - pad), min(max(m[1], C.PIE_RADIUS * sc + 40 * sc), h - C.PIE_RADIUS * sc - 140 * sc))
-    S.pie = {"c": c, "sector": None, "moved": False}
-    S.press_btn, S.drop = None, None
-    S.area.tag_redraw()
+def open_pie(S, m=None):
+    """Clic derecho: pie menu nativo del sketch (Finish, Dimension, restricciones, Select...)."""
+    from ...ui.native import menus
+    S.key_hold = None
+    menus.call_pie(menus.PIE_MAIN)
 
 
 def open_tool_ring(S, tool):
-    """Anillo con las variantes de una herramienta (Line, Rectangle, Circle..., o los tipos de cota de Dimension)."""
-    open_pie(S, S.mouse)
-    S.pie["sub"] = "TOOLS:" + tool
-    S.msg = "Release over a type (or click one) - Esc closes"
+    """Tecla mantenida: pie nativo con las variantes de la herramienta (Line, Rectangle, Circle... o tipos de cota)."""
+    from ...ui.native import menus
+    S.ring_tool, S.key_hold = tool, None
+    menus.call_pie(menus.PIE_VARIANTS)
 
 
 def open_plane_ring(S, m=None):
-    """Anillo de planos: se abre solo al empezar un sketch nuevo (Ctrl+Y), mientras todavía no hay plano."""
-    open_pie(S, m or S.mouse)
-    S.pie["sub"] = "PLANE"
-    S.msg = "Choose the sketch plane (or click the center to choose it later in the sidebar)"
+    """Pie nativo de planos: se abre solo al empezar un sketch nuevo (Ctrl+Y), mientras todavía no hay plano."""
+    from ...ui.native import menus
+    menus.call_pie(menus.PIE_PLANE)
+    S.msg = "Choose the sketch plane (or later in Sketch > Plane)"
 
 
-def pie_event(S, event, value):
-    """Eventos con el menú abierto: elegir con clic, soltar o cerrar con Esc."""
-    from ...ui import layout
-    if event.type == 'ESC' and value == 'PRESS':
-        S.pie = None
-    elif (event.type == 'LEFTMOUSE' and value == 'PRESS') or (event.type == 'RIGHTMOUSE' and value == 'RELEASE' and S.pie["moved"]):
-        sec = S.pie["sector"]
-        sub_now = str(S.pie.get("sub", ""))
-        if sec is None and (sub_now.startswith("TOOLS:") or sub_now == "PLANE") and event.type == 'LEFTMOUSE':
-            S.pie = None                                  # anillo de variantes: clic en el centro lo cierra
-        elif sec is None and S.pie.get("sub") and event.type == 'LEFTMOUSE':
-            S.pie["sub"] = None                          # clic en el centro del anillo de modos: vuelve al anillo principal
-        elif sec is not None:
-            pid = layout.pie_entries(S)[sec][0]
-            sub = {"SKETCH_MODE": "MODE", "SELECT_MENU": "SELECT", "THEMES": "THEME"}.get(pid)
-            if sub:                                       # se abre el apartado: el anillo pasa a mostrar sus opciones
-                S.pie["sub"], S.pie["sector"] = sub, None
-            else:
-                S.pie = None
-                pie_action(S, pid)
-    S.area.tag_redraw()
-    return {'RUNNING_MODAL'}
+def open_named(S, name):
+    """Abre otro menú del sketch (Select, Sketch Mode)."""
+    from ...ui.native import menus
+    S.key_hold = None
+    menus.call_menu(name)
 
 
 def pie_action(S, pid):
@@ -79,7 +58,8 @@ def pie_action(S, pid):
     elif pid == "FINISH":
         S.dialog = 'FINISH'
     elif pid == "SEARCH":
-        S.search = {"q": "", "i": 0}
+        from .commands import run
+        run(S, "SEARCH")
     elif pid.startswith("THEME:"):
         apply_theme(S, pid[6:])
     elif pid.startswith("MODE:"):

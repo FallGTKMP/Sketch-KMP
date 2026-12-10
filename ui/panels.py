@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from ..i18n import UI
+
 import bpy
 
 from ..core import constants as C
@@ -21,7 +21,7 @@ class ARCH_PT_main(bpy.types.Panel):
 
     def draw(self, context):
         """Contenido del panel principal."""
-        layout, S = UI(self.layout), session.S
+        layout, S = self.layout, session.S
         s = getattr(context.window_manager, C.PROP)
         if S is None:
             col = layout.column(align=True)
@@ -39,16 +39,10 @@ class ARCH_PT_main(bpy.types.Panel):
         row = layout.row(align=True)
         row.operator("architect.action", text="Finish", icon='CHECKMARK').action = 'FINISH'
         row.operator("architect.action", text="Exit", icon='X').action = 'CANCEL'
-        box = layout.box()
-        box.label(text="Tools")
-        grid = box.grid_flow(row_major=True, columns=2, align=True)
-        for tid, label in (("SELECT", "Select"), ("LINE", "Line"), ("RECTANGLE", "Rectangle"), ("CIRCLE", "Circle"),
-                           ("ARC", "Arc"), ("POLYGON", "Polygon"), ("POINT", "Point"), ("TRIM", "Trim"),
-                           ("MOVE", "Move"), ("ROTATE", "Rotate"), ("SCALE", "Scale"), ("FILLET", "Fillet"), ("UNFILLET", "Unfillet"), ("OFFSET", "Offset"), ("MIRROR", "Mirror"), ("MIRROR_SYNC", "Synchronization"), ("RECTANGULAR", "Rect. Pattern"), ("CIRCULAR", "Circ. Pattern"), ("EDIT_ARRAY", "Edit Array"), ("DIMENSION", "Dimension")):
-            grid.operator("architect.tool", text=label).tool = tid
         layout.operator("architect.action", text="Delete Selected", icon='TRASH').action = 'DELETE'
-        layout.label(text="Tab: next measurement   Ctrl+Z / Ctrl+Shift+Z: undo / redo")
-        layout.label(text="Right click: radial menu   Esc: close   Delete: remove")
+        col = layout.column(align=True)
+        col.label(text="Tools: toolbar (T) and the Sketch menu", icon='TOOL_SETTINGS')
+        col.label(text="Right click: sketch menu  ·  Tab: type a measurement")
 
 
 class ARCH_PT_plane(bpy.types.Panel):
@@ -65,7 +59,7 @@ class ARCH_PT_plane(bpy.types.Panel):
 
     def draw(self, context):
         """Contenido del panel Plane."""
-        layout, s = UI(self.layout), getattr(context.window_manager, C.PROP)
+        layout, s = self.layout, getattr(context.window_manager, C.PROP)
         row = layout.row(align=True)
         for ax in ('XY', 'XZ', 'YZ'):
             row.operator("architect.set_plane", text=ax).axis = ax
@@ -110,7 +104,7 @@ class ARCH_PT_sketch_opts(bpy.types.Panel):
 
     def draw(self, context):
         """Contenido del panel Sketch Options."""
-        layout, s = UI(self.layout), getattr(context.window_manager, C.PROP)
+        layout, s = self.layout, getattr(context.window_manager, C.PROP)
         layout.prop(s, "show_marks")
         layout.prop(s, "snap_grid")
         layout.prop(s, "polygon_sides")
@@ -120,7 +114,21 @@ class ARCH_PT_sketch_opts(bpy.types.Panel):
         box.label(text="Curves")
         S = session.S
         curves = [e for e in S.sel if e in S.sketch.ents and S.sketch.ents[e]["t"] in ("C", "A", "E", "S")]
-        if len(curves) == 1:
+        if len(curves) == 1 and S.sketch.ents[curves[0]]["t"] == "S":
+            counts = S.sketch.spline_counts(curves[0])
+            box.label(text="Spline: %d curve(s), %d segments" % (len(counts), sum(counts)), translate=False)
+            col = box.column(align=True)
+            for i, n in enumerate(counts):
+                row = col.row(align=True)
+                op = row.operator("architect.span_segments", text="Curve %d" % (i + 1), translate=False,
+                                  depress=getattr(S, "seg_curve", None) == i and getattr(S, "seg_eid", None) == curves[0])
+                op.curve, op.delta = i, 0
+                op = row.operator("architect.span_segments", text="", icon='REMOVE')
+                op.curve, op.delta = i, -1
+                row.label(text=str(n), translate=False)
+                op = row.operator("architect.span_segments", text="", icon='ADD')
+                op.curve, op.delta = i, 1
+        elif len(curves) == 1:
             box.prop(s, "curve_segments", text="Selected curve segments")
         else:
             box.label(text="Select one circle, arc, ellipse or spline to change its segments.")
@@ -144,11 +152,27 @@ class ARCH_PT_dims(bpy.types.Panel):
         """Contenido del panel Dimensions."""
         s = getattr(context.window_manager, C.PROP)
         if not s.dims:
-            UI(self.layout).label(text="Use the Dimension tool to add some.")
+            self.layout.label(text="Use the Dimension tool to add some.")
         for d in s.dims:
             self.layout.prop(d, "angle" if d.is_angle else "length", text=d.label)
 
 
-from .mode_menu import classes as _menu_classes  # noqa: E402
+class ARCH_PT_tool(bpy.types.Panel):
+    bl_label = "Tool Options"
+    bl_idname = "ARCH_PT_tool"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = "Sketch KMP"
+    bl_parent_id = "ARCH_PT_main"
 
-classes = (ARCH_PT_main, ARCH_PT_plane, ARCH_PT_sketch_opts, ARCH_PT_dims) + tuple(_menu_classes)
+    @classmethod
+    def poll(cls, context):
+        return session.S is not None and bool(session.S.pbox)
+
+    def draw(self, context):
+        """Opciones de la herramienta activa (Mirror, Fillet, Polygon, Move / Rotate / Scale, patrones)."""
+        from .native.tool_settings import draw_panel
+        draw_panel(self.layout)
+
+
+classes = (ARCH_PT_main, ARCH_PT_tool, ARCH_PT_plane, ARCH_PT_sketch_opts, ARCH_PT_dims)

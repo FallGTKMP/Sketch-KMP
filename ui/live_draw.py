@@ -1,17 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Sketch KMP - Copyright (C) 2026 FALL GT KMP (Kreative Mechanic Project)
 # This program is free software: see the LICENSE file (GNU GPL v3 or later). It comes with NO WARRANTY.
-"""Lo que se ve mientras dibujas: medida en vivo, campos que se teclean y recuadro de segmentos."""
+"""Lo que se ve sobre el dibujo mientras trabajas: la medida en vivo y la curva de spline elegida."""
 
 from __future__ import annotations
 
 import math
 
 from .dimension_draw import draw_label, to_px
-from .gpu_draw import box, draw_square, fill, lines3d, strip, text, tw
-from .theme import EDGE, HOVER, TXT
+from .gpu_draw import draw_square, lines3d, strip, tw
 from .. import tools
-from ..core import constants as C
 from ..core import geometry_2d as geom
 from ..core import plane as plane_mod
 from ..core import session
@@ -165,121 +163,19 @@ def _between_arc(S, p0, e, sc, col):
         draw_label(S, None, pr[0], pr[1], "%.1f\u00b0" % math.degrees(ang), sc, False)
 
 
-def draw_fields(S, sc):
-    """Cajas con los campos que se pueden teclear junto al cursor."""
-    if S.stage != 'DRAW' or S.cursor is None:
-        return
-    if S.edit_dim is not None:
-        names = ["value"]
-    elif S.tool not in session.NO_TOOL_PREVIEW:
-        names = tools.fields(S.cur_tool(), S.ts)
-    else:
-        names = []
-    if not names:
-        return
-    c = to_px(S, S.cursor)
-    if not c:
-        return
-    for i, n in enumerate(names):
-        active = S.field == i
-        if active:
-            val = S.buf + "|"
-        elif n in S.typed:
-            val = "%.2f\u00b0" % math.degrees(S.typed[n]) if n == "angle" else ("x%.4g" % S.typed[n] if n == "factor" else S.fmt(S.typed[n]))
-        elif S.edit_dim is not None:
-            val = "type a value"
-        else:
-            val = live_value(n, S)
-        s = "%s: %s" % (C.FIELD_LABEL[n], val)
-        w = tw(s, 12 * sc) + 14 * sc
-        rect = (c[0] + 18 * sc, c[1] - (28 + i * 24) * sc, c[0] + 18 * sc + w, c[1] - (8 + i * 24) * sc)
-        box(rect, (0.9, 0.4, 0.05, 0.95) if active else (0.08, 0.09, 0.12, 0.92), HOVER, 4 * sc)
-        text(rect[0] + 7 * sc, rect[1] + 5 * sc, s, 12 * sc)
-
-
-def draw_segments_widget(S, sc):
-    """Recuadro 'Arc Segments' junto a la curva seleccionada: cambia solo cuántos segmentos la dibujan."""
-    S.seg_rects = []
-    curves = [e for e in S.sel if e in S.sketch.ents and S.sketch.ents[e]["t"] in ("C", "A", "E", "S")]
-    if len(curves) != 1 or S.stage != 'DRAW':
-        return
-    eid = curves[0]
-    pl = next((p for e, p, _c in S.polys() if e == eid), None)
-    if not pl:
-        return
-    c = to_px(S, pl[len(pl) // 2])
-    if not c:
-        return
-    if S.sketch.ents[eid]["t"] == "S":
-        draw_spline_box(S, sc, eid, c)
-        return
-    kind = {"A": "Arc", "E": "Ellipse"}.get(S.sketch.ents[eid]["t"], "Circle")
-    x, y = c[0] + 26 * sc, c[1] + 6 * sc
-    w, h = 150 * sc, 56 * sc
-    box((x, y, x + w, y + h), (0.1, 0.12, 0.18, 0.95), (*HOVER, 1.0), 8 * sc)
-    text(x + 10 * sc, y + h - 18 * sc, "%s Segments" % kind, 12 * sc)
-    val = (S.buf + "|") if S.edit_seg else str(S.sketch.seg_count(eid))
-    vr = (x + 8 * sc, y + 6 * sc, x + w - 34 * sc, y + 28 * sc)
-    box(vr, (0.05, 0.06, 0.09, 1.0), (*EDGE, 1.0), 4 * sc)
-    text(vr[0] + 8 * sc, vr[1] + 6 * sc, val, 13 * sc)
-    up = (x + w - 30 * sc, y + 17 * sc, x + w - 8 * sc, y + 29 * sc)
-    dn = (x + w - 30 * sc, y + 5 * sc, x + w - 8 * sc, y + 17 * sc)
-    for r, d in ((up, 1), (dn, -1)):
-        box(r, (0.16, 0.2, 0.3, 1.0), None, 3 * sc)
-        cx, cy = (r[0] + r[2]) / 2, (r[1] + r[3]) / 2
-        fill([(cx - 4 * sc, cy - 2 * sc * d), (cx + 4 * sc, cy - 2 * sc * d), (cx, cy + 2.5 * sc * d)], TXT)
-    S.seg_rects = [("val", vr), ("up", up), ("down", dn)]
-
-
-SPLINE_ROWS = 6                      # filas visibles a la vez en el cuadro de la spline
-
-
-def draw_spline_box(S, sc, eid, c):
-    """Un solo cuadro para la spline: cuántas curvas (tramos) detecta y los segmentos de cada una (Curve 1, Curve 2...)."""
-    sk = S.sketch
-    if getattr(S, "seg_eid", None) != eid:                          # otra spline: vuelve a la primera página y sin curva elegida
-        S.seg_eid, S.seg_page, S.seg_curve = eid, 0, None
-    counts = sk.spline_counts(eid)
-    n = len(counts)
-    page = getattr(S, "seg_page", 0)
-    page = max(0, min(page, max(0, (n - 1) // SPLINE_ROWS)))
-    S.seg_eid, S.seg_page = eid, page
-    rows = counts[page * SPLINE_ROWS:(page + 1) * SPLINE_ROWS]
-    x, y = c[0] + 26 * sc, c[1] + 6 * sc
-    rh, w = 26 * sc, 190 * sc
-    h = (len(rows) + 1) * rh + 12 * sc + (rh if n > SPLINE_ROWS else 0)
-    box((x, y, x + w, y + h), (0.1, 0.12, 0.18, 0.95), (*HOVER, 1.0), 8 * sc)
-    top = y + h
-    text(x + 10 * sc, top - 20 * sc, "Spline: %d curve%s - %d segments" % (n, "" if n == 1 else "s", sum(counts)), 12 * sc)
-    rects = []
+def draw_curve_highlight(S, sc):
+    """Resalta sobre la spline la curva (tramo) elegida en el panel Sketch Options > Curves."""
+    eid = getattr(S, "seg_eid", None)
     active = getattr(S, "seg_curve", None)
-    for r, val in enumerate(rows):
-        i = page * SPLINE_ROWS + r
-        ry = top - (r + 2) * rh - 4 * sc
-        text(x + 10 * sc, ry + 7 * sc, "Curve %d" % (i + 1), 12 * sc)
-        vr = (x + 78 * sc, ry + 2 * sc, x + w - 40 * sc, ry + rh - 4 * sc)
-        box(vr, (0.05, 0.06, 0.09, 1.0), (*(HOVER if active == i else EDGE), 1.0), 4 * sc)
-        text(vr[0] + 8 * sc, vr[1] + 5 * sc, (S.buf + "|") if (S.edit_seg and active == i) else str(val), 13 * sc)
-        up = (x + w - 36 * sc, ry + rh / 2, x + w - 10 * sc, ry + rh - 3 * sc)
-        dn = (x + w - 36 * sc, ry + 3 * sc, x + w - 10 * sc, ry + rh / 2)
-        for rect, d in ((up, 1), (dn, -1)):
-            box(rect, (0.16, 0.2, 0.3, 1.0), None, 3 * sc)
-            cx, cy = (rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2
-            fill([(cx - 4 * sc, cy - 2 * sc * d), (cx + 4 * sc, cy - 2 * sc * d), (cx, cy + 2.5 * sc * d)], TXT)
-        rects += [("val:%d" % i, vr), ("up:%d" % i, up), ("down:%d" % i, dn)]
-    if n > SPLINE_ROWS:
-        by = y + 6 * sc
-        for name, label, bx in (("pgprev", "<", x + 10 * sc), ("pgnext", ">", x + w - 36 * sc)):
-            rect = (bx, by, bx + 26 * sc, by + rh - 6 * sc)
-            box(rect, (0.16, 0.2, 0.3, 1.0), None, 3 * sc)
-            text(rect[0] + 9 * sc, rect[1] + 4 * sc, label, 13 * sc)
-            rects.append((name, rect))
-        text(x + w / 2 - 22 * sc, by + 4 * sc, "%d/%d" % (page + 1, (n - 1) // SPLINE_ROWS + 1), 12 * sc)
-    S.seg_rects = rects
-    if active is not None and 0 <= active < n:                       # la curva que se edita se resalta sobre la spline
-        pl = sk.spline_poly(eid, closed_loop=True)
-        a = sum(counts[:active])
-        part = pl[a:a + counts[active] + 1]
-        px = [to_px(S, q) for q in part]
-        if len(part) > 1 and all(px):
-            strip(px, (0.69, 0.38, 0.14, 1.0), 3.0)
+    sk = S.sketch
+    if eid not in S.sel or eid not in sk.ents or sk.ents[eid]["t"] != "S" or active is None:
+        return
+    counts = sk.spline_counts(eid)
+    if not 0 <= active < len(counts):
+        return
+    pl = sk.spline_poly(eid, closed_loop=True)
+    a = sum(counts[:active])
+    part = pl[a:a + counts[active] + 1]
+    px = [to_px(S, q) for q in part]
+    if len(part) > 1 and all(px):
+        strip(px, (0.69, 0.38, 0.14, 1.0), 3.0)

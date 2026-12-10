@@ -8,9 +8,9 @@ from __future__ import annotations
 import time
 
 from .dialogs import dialog_event
-from .pie_menu import open_pie, open_tool_ring, pie_event
+from .pie_menu import open_pie, open_tool_ring
 from ...live_cut.drag import live_event
-from .commands import run as run_command, search_event
+from .commands import run as run_command
 from .plane_pick import confirm_edges, confirm_multi, spin_plane, undo_multi, undo_pick
 from .pointer import on_mouse_move
 from .ribbon_buttons import mouse_press, mouse_release
@@ -40,20 +40,16 @@ def handle_event(op, context, event):
         S.area.type
     except ReferenceError:
         return end_session(context)
+    from ...ui import native
+    res = native.tick(op, context, S)                       # barra T, menú de elección pendiente, barra de estado
+    if res is not None:
+        return res
     if event.type == 'TIMER':
         kh = getattr(S, "key_hold", None)
-        if kh and not kh["ring"] and time.time() - kh["t"] >= C.LONG_PRESS and not (S.pie or S.dialog or S.search):
-            open_tool_ring(S, kh["cid"])                      # tecla mantenida: anillo con sus variantes
-            kh["ring"] = True
-        if (S.press_btn and S.press_btn["kind"] == "tool" and S.press_btn["id"] in C.SUBTOOLS and not S.drop
-                and time.time() - S.press_t >= C.LONG_PRESS):
-            S.drop, S.just_opened = S.press_btn["id"], True
-            S.area.tag_redraw()
-        from ...ui import anim
-        if anim.busy():                     # algo de la interfaz se está animando: otro fotograma
-            S.area.tag_redraw()
+        if kh and not kh["ring"] and time.time() - kh["t"] >= C.LONG_PRESS and not S.dialog:
+            open_tool_ring(S, kh["cid"])                      # tecla mantenida: pie nativo con sus variantes
         sig = S.ui_signature()
-        if sig != S.ui_sig:                 # barra lateral abierta/cerrada/redimensionada: recolocar cinta y cubo
+        if sig != S.ui_sig:                 # barra lateral o barra T abierta/cerrada/redimensionada: redibujar
             S.ui_sig = sig
             S.area.tag_redraw()
         return {'PASS_THROUGH'}
@@ -61,7 +57,7 @@ def handle_event(op, context, event):
     m = (mx, my)
     inside = (0 <= mx < S.region.width and 0 <= my < S.region.height
               and not over_ui(S, event.mouse_x, event.mouse_y))
-    busy = S.field is not None or S.dialog or S.pie
+    busy = S.field is not None or S.dialog
     if (event.type in ('WHEELUPMOUSE', 'WHEELDOWNMOUSE') and event.shift and inside and S.stage == 'PLANE'
             and S.pick_mode in ('EDGE', 'VERT')):           # Shift + rueda: otra solución del plano
         spin_plane(S, 1 if event.type == 'WHEELUPMOUSE' else -1)
@@ -83,19 +79,13 @@ def handle_event(op, context, event):
             S.key_hold = None
             if not kh["ring"]:
                 run_command(S, kh["cid"])                   # toque corto: la herramienta, como siempre
-            elif S.pie and S.pie.get("sector") is not None:
-                from ...ui import layout
-                from .pie_menu import pie_action
-                pid = layout.pie_entries(S)[S.pie["sector"]][0]
-                S.pie = None
-                pie_action(S, pid)                          # se soltó encima de una variante: queda elegida
             S.area.tag_redraw()
         return {'RUNNING_MODAL'}                            # las repeticiones de la tecla mantenida se ignoran
     in_area = (S.area.x <= event.mouse_x < S.area.x + S.area.width
                and S.area.y <= event.mouse_y < S.area.y + S.area.height)
     if value == 'PRESS' and event.type not in MODIFIER_KEYS:
         S.mod_tap = None                                    # se pulsó otra cosa con el modificador abajo: ya no es un toque solo
-    if event.type in MODIFIER_KEYS and in_area and S.stage == 'DRAW' and not (S.pie or S.dialog or S.search or S.field is not None):
+    if event.type in MODIFIER_KEYS and in_area and S.stage == 'DRAW' and not (S.dialog or S.field is not None):
         cid = settings.modifier_command(event)
         if cid and value == 'PRESS':
             S.mod_tap = event.type
@@ -104,13 +94,11 @@ def handle_event(op, context, event):
             run_command(S, cid)                             # Ctrl (u otra tecla modificadora) pulsado y soltado solo
             return {'RUNNING_MODAL'}
     if event.type == 'TAB' and in_area:                 # Tab nunca cambia de modo con un sketch abierto
-        if value == 'PRESS' and settings.is_dim_key(event) and S.stage == 'DRAW' and not (S.pie or S.dialog):
+        if value == 'PRESS' and settings.is_dim_key(event) and S.stage == 'DRAW' and not S.dialog:
             next_field(S)
         S.area.tag_redraw()
         return {'RUNNING_MODAL'}
-    if S.search and event.type not in MOUSE_EVENTS and in_area:
-        return search_event(S, event, value)
-    if (value == 'PRESS' and in_area and S.stage == 'DRAW' and not (S.pie or S.dialog or S.field is not None)
+    if (value == 'PRESS' and in_area and S.stage == 'DRAW' and not (S.dialog or S.field is not None)
             and event.type not in MOUSE_EVENTS and event.type not in MODIFIER_KEYS):
         cid = settings.command_for(event)
         if cid and cid in C.SUBTOOLS and C.RING_ON_HOLD:      # se decide al soltar: toque = herramienta, mantener = anillo
@@ -119,7 +107,7 @@ def handle_event(op, context, event):
         if cid:
             run_command(S, cid)
             return {'RUNNING_MODAL'}
-    if (event.type == 'N' and inside and S.field is None and not (S.pie or S.dialog)
+    if (event.type == 'N' and inside and S.field is None and not S.dialog
             and not (event.ctrl or event.alt or event.shift or event.oskey)):
         if value == 'PRESS':
             toggle_sidebar(S)
@@ -132,14 +120,12 @@ def handle_event(op, context, event):
     elif not (inside or busy):
         return {'PASS_THROUGH'}
     elif event.type in MODIFIER_KEYS or event.type.startswith('F') and event.type[1:].isdigit():
-        if settings.is_dim_key(event) and S.stage == 'DRAW' and not (S.pie or S.dialog) and next_field(S):
+        if settings.is_dim_key(event) and S.stage == 'DRAW' and not S.dialog and next_field(S):
             S.area.tag_redraw()
             return {'RUNNING_MODAL'}
         return {'PASS_THROUGH'}
     elif (event.ctrl or event.oskey) and event.type not in {'Z', 'Y'} and not busy:
         return {'PASS_THROUGH'}
-    if S.pie:
-        return pie_event(S, event, value)
     if S.dialog:
         return dialog_event(op, context, S, event, value, m)
     if S.field is not None and event.type not in MOUSE_EVENTS:

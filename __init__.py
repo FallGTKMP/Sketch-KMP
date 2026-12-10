@@ -18,11 +18,11 @@ Software libre bajo GNU GPL v3 o posterior (ver LICENSE y NOTICE.md). Sin garant
 """
 
 bl_info = {
-    "name": "Sketch KMP",
+    "name": "Sketch KMP Lite",
     "author": "FALL GT KMP (Kreative Mechanic Project)",
-    "version": (0, 62, 0),
+    "version": (0, 1, 0),
     "blender": (4, 2, 0),
-    "location": "3D Viewport > header > Sketch KMP",
+    "location": "3D Viewport > header > Sketch KMP (tools in the toolbar while sketching)",
     "description": "Parametric sketch environment: face midpoints, dimensions, constraints, trim and tangents",
     "category": "3D View",
 }

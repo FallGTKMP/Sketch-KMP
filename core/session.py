@@ -50,12 +50,12 @@ class Session(SessionViewMixin, SessionHistoryMixin):
         self.dialog = None
         self.history, self.redo_stack, self.sel, self.msg = [], [], set(), ""
         self.rev, self._cache, self._anch, self.preview = 0, (-1, None), (-1, set()), []
-        self.press_btn, self.press_t, self.drop, self.just_opened = None, 0.0, None, False
-        self.layout = {"items": [], "panels": [], "captions": []}
-        self.items, self.label_rects, self.seg_rects, self.hover_item = [], [], [], None
+        self.label_rects = []            # etiquetas de cota (clic para editar o arrastrar)
         self.livecut = None              # corte vivo eligiendo profundidad: {"ob","p0","n","buf","dups"}
-        self.search = None               # búsqueda de herramienta abierta: {"q": texto, "i": elegido}
-        self.pie = None                  # menú radial abierto: {"c": (x, y), "sector": i o None}
+        self.dialog_choice = None        # opción elegida en el menú nativo de una elección (la aplica la sesión)
+        self.dialog_shown = None         # elección cuyo menú ya se mostró
+        self.ring_tool = None            # herramienta cuyas variantes muestra el pie de variantes
+        self.key_hold = None             # tecla de herramienta mantenida (toque = herramienta, mantener = variantes)
         self.drag = None                 # arrastre rígido de geometría libre
         self.trim_path, self.trim_lit = [], []
         self.sel_cons, self.cons_rects, self.box = set(), [], None   # selección de restricciones y rectángulo de selección

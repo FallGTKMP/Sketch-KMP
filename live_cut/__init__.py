@@ -6,7 +6,7 @@
 La forma cerrada del sketch pasa a ser un objeto 'cortador' que guarda su sketch. La malla recibe un modificador Boolean que
 apunta a ese cortador, así que nada se pierde:
   - la profundidad se elige moviendo el ratón (clic = confirmar, o escribe un número + Enter) y se puede cambiar después
-    en el panel 'Live Boolean' de la barra lateral;
+    en el panel 'Live Boolean' de la barra lateral o en la ventana Edit Boolean;
   - el cortador se puede volver a abrir con Edit Sketch y el corte se actualiza solo;
   - el corte va en UN solo lado (hacia dentro de la superficie); para el otro lado se refleja a mano;
   - el borde del corte (chamfer / fillet / arco) es opcional y se pide a mano: el cortador se ensancha en la boca, así solo cambia el borde del corte;
@@ -18,7 +18,7 @@ from __future__ import annotations
 from .props import KMP_Cut
 from .ops import ARCH_OT_live_cut_apply, ARCH_OT_live_cut_flip
 from .panel import ARCH_PT_live_cut
-from .edit_modal import ARCH_OT_live_cut_edit
+from .edit_popup import ARCH_OT_live_cut_edit
 from .visibility import ARCH_OT_vis_edit, ARCH_OT_vis_toggle
 
 classes = (KMP_Cut, ARCH_OT_live_cut_apply, ARCH_OT_live_cut_flip, ARCH_OT_live_cut_edit, ARCH_OT_vis_toggle, ARCH_OT_vis_edit, ARCH_PT_live_cut)

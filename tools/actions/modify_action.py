@@ -11,8 +11,6 @@ from .box_select import start_box
 from ... import tools
 from ...core import geometry_2d as geom
 from ...core.sketch_clone import apply_xf, xf_angle
-from ...ui.pbox_draw import pbox_layout
-from ...ui import layout
 
 
 def new_pbox(tool, sub=None):
@@ -40,14 +38,8 @@ def new_pbox(tool, sub=None):
 
 
 def pbox_hit(S, m, sc):
-    """Nombre de la fila del cuadro bajo el ratón, 'panel' si es el fondo, o None si está fuera."""
-    lay = pbox_layout(S, sc)
-    if not lay:
-        return None
-    for name, _l, rect, _a in lay["rows"]:
-        if name != "hint" and layout.inside(rect, *m):
-            return name
-    return "panel" if layout.inside(lay["panel"], *m) else None
+    """Las opciones de la herramienta ya no se dibujan en el visor (son botones nativos): un clic nunca cae en ellas."""
+    return None
 
 
 def pbox_press(S, name):

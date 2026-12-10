@@ -16,12 +16,10 @@ CMD_OP = "architect.command"      # Operador "falso" de los comandos con tecla r
 
 INFER_PX = 9            # a esta distancia (px) el cursor se pega a la horizontal/vertical
 SNAP_PX = 14            # radio de imán, en píxeles
-LONG_PRESS = 0.35       # segundos para desplegar las subherramientas (y para que una tecla mantenida abra su anillo)
-RING_ON_HOLD = True     # mantener la tecla de una herramienta con variantes abre el anillo para elegir la variante
-PIE_DEAD = 70           # zona muerta del centro del menú radial (px)
-PIE_RADIUS = 118        # radio del anillo del menú radial (px)
+LONG_PRESS = 0.35       # segundos que hay que mantener la tecla de una herramienta para abrir el pie de sus variantes
+RING_ON_HOLD = True     # mantener la tecla de una herramienta con variantes abre el pie para elegir la variante
 
-# Fila superior de la cinta: herramientas de dibujo. Line, Circle, Arc, Rectangle y Slot tienen subherramientas.
+# Herramientas de dibujo (barra T y menú Sketch > Draw). Line, Circle, Arc, Rectangle y Slot tienen variantes.
 RIBBON_TOP = (("LINE", "Line"), ("RECTANGLE", "Rectangle"), ("CIRCLE", "Circle"), ("ARC", "Arc"),
               ("SLOT", "Slot"), ("POLYGON", "Polygon"), ("SPLINE", "Spline"), ("POINT", "Point"))
 
@@ -110,7 +108,7 @@ DIM_LABEL = {"LENGTH": "Length", "RADIUS": "Radius", "DIAMETER": "Diameter", "DI
              "ELLIPSE_B": "Ellipse axis B", "SPLINE_LEN": "Spline length", "ARC_LEN": "Arc length", "ARC_ANGLE": "Arc angle",
              "OFFSET_C": "Offset distance", "LINE_DIST": "Distance between lines"}
 
-# Segunda fila de la cinta: (título del grupo, [(id, texto)]). Los ids de CONSTRAINTS se completan en layout.
+# Grupos Modify / Pattern (barra T y menú Sketch > Modify): (título del grupo, [(id, texto)]).
 SIDE_GROUPS = (                                    # barra vertical a la izquierda
     ("MODIFY", (("TRIM", "Trim"), ("MOVE", "Move"), ("ROTATE", "Rotate"), ("SCALE", "Scale"), ("FILLET", "Fillet"), ("UNFILLET", "Unfillet"), ("OFFSET", "Offset"), ("CONSTRUCTION", "Construction"))),
     ("PATTERN", (("MIRROR", "Mirror"), ("MIRROR_SYNC", "Synchronization"), ("RECTANGULAR", "Rect. Pattern"), ("CIRCULAR", "Circ. Pattern"), ("EDIT_ARRAY", "Edit Array"))),
@@ -120,7 +118,7 @@ RIBBON_GROUPS = (
     ("INSPECT", (("DIMENSION", "Sketch Dimension"),)),
     ("REFERENCE", (("PROJECT", "Project"),)),
     ("SELECT", (("SELECT", "Select"), ("SELECT_CONS", "Select Constraints"), ("SELECT_DIMS", "Select Dimensions"), ("SELECT_SPEC", "Select Special Constraints"))),
-)                                  # Finish Sketch ya no está en la cinta: solo en el menú radial (clic derecho)
+)                                  # Finish Sketch: pie del clic derecho y menú Sketch
 ACTIONS = {"CONSTRUCTION"}
 IMPLEMENTED = {"LINE", "RECTANGLE", "CIRCLE", "ARC", "SLOT", "POLYGON", "SPLINE", "POINT", "TRIM", "MOVE", "ROTATE", "SCALE", "DIMENSION",
                "SELECT", "SELECT_CONS", "SELECT_DIMS", "SELECT_SPEC", "PROJECT", "CONSTRUCTION", "MIRROR_SYNC", "RECTANGULAR", "CIRCULAR", "EDIT_ARRAY", "FILLET", "UNFILLET", "OFFSET", "MIRROR", "FINISH"} | {c[0] for c in CONSTRAINTS}
@@ -133,9 +131,9 @@ PLANE_RING = (("XY", "Plane XY", "Flat, on the ground"), ("XZ", "Plane XZ", "Sta
               ("EDGE_R", "Pick Edge Rigid", "Edge, fixed at 45 degrees"), ("VERT_R", "Pick Vertex Rigid", "Vertex, fixed at 45 degrees"),
               ("MULTI_U", "Unfold", "Curved faces, unrolled flat"), ("MULTI_P", "Project", "Curved faces, projected flat"))
 
-# Menú radial (clic derecho): un anillo. Sentido horario desde arriba. Solo lo que no tiene ya un comando o atajo:
+# Pie del clic derecho (ui/native/menus.py): lo que no tiene ya una herramienta o atajo:
 # terminar el sketch, el modo del sketch, la cota y las restricciones clásicas (Line, Rectangle, Select, Undo, Delete... se usan
-# desde la cinta y con el teclado).
+# desde la barra T y con el teclado).
 PIE = (("FINISH", "Finish Sketch"), ("SKETCH_MODE", "Sketch Mode"), ("DIMENSION", "Sketch Dimension"),
        ("COINCIDENT", "Coincident"), ("HORIZONTAL", "Horizontal"), ("VERTICAL", "Vertical"), ("PARALLEL", "Parallel"),
        ("PERPENDICULAR", "Perpendicular"), ("COLLINEAR", "Collinear"), ("TANGENT", "Tangent"), ("EQUAL", "Equal"), ("CONCENTRIC", "Concentric"),
@@ -150,15 +148,9 @@ PIE_DESC = {
     "SEARCH": "Type to find any tool", "SELECT_MENU": "Pick the kind of selection", "THEMES": "Change the colors"}
 PIE_SELECT = (("SELECT", "Select"), ("SELECT_CONS", "Select Constraints"), ("SELECT_DIMS", "Select Dimensions"), ("SELECT_SPEC", "Select Special"))
 PIE_SELECT_DESC = {"SELECT": "Shapes and points", "SELECT_CONS": "Normal constraints only", "SELECT_DIMS": "Dimensions only", "SELECT_SPEC": "Mirror, array, fillet and rectangle marks"}
-PIE_INNER = 86          # radio interior del anillo (px)
-PIE_OUTER = 158         # radio exterior del anillo (px)
 
 FIELD_LABEL = {"length": "Length", "angle": "Angle", "radius": "Radius",
                "width": "Width", "distance": "Distance", "height": "Height", "value": "Value", "segments": "Segments", "sweep": "Angle", "sides": "Sides", "dx": "X", "dy": "Y", "factor": "Scale"}
-
-# Texto corto bajo los íconos de la segunda fila de la cinta.
-SHORT = {"TRIM": "Trim", "MOVE": "Move", "ROTATE": "Rotate", "SCALE": "Scale", "FILLET": "Fillet", "UNFILLET": "Unfillet", "CHAMFER": "Chamfer", "UNCHAMFER": "Unchamfer", "OFFSET": "Offset", "MIRROR": "Mirror", "MIRROR_SYNC": "Sync",
-         "RECTANGULAR": "Rect.", "CIRCULAR": "Circ.", "EDIT_ARRAY": "Edit", "DIMENSION": "Dim.", "SELECT": "Select", "SELECT_CONS": "Cons.", "SELECT_DIMS": "Dims.", "SELECT_SPEC": "Spec.", "PROJECT": "Project", "CONSTRUCTION": "Constr."}
 
 
 NO_TOOL_PREVIEW = ('PROJECT', 'MIRROR_SYNC', 'FILLET', 'UNFILLET', 'MIRROR', 'SELECT', 'SELECT_CONS', 'SELECT_DIMS', 'SELECT_SPEC', 'CONSTRAIN', 'DIMENSION', 'TRIM', 'RECTANGULAR', 'CIRCULAR', 'EDIT_ARRAY')

@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Sketch KMP - Copyright (C) 2026 FALL GT KMP (Kreative Mechanic Project)
 # This program is free software: see the LICENSE file (GNU GPL v3 or later). It comes with NO WARRANTY.
-"""UI: todo lo que se VE (cinta, menú circular, cotas, paneles, iconos y colores). Aquí se arranca y se para el dibujo."""
+"""UI: el dibujo del sketch en el visor (geometría, cotas, símbolos) y la interfaz nativa (ui/native: barra T, pie menus,
+menús, paneles). Aquí se arranca y se para el dibujo del sketch."""
 
 from __future__ import annotations
 

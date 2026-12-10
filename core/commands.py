@@ -30,7 +30,7 @@ DEFAULTS = {
 }
 
 EXTRA = (("UNDO", "Undo"), ("REDO", "Redo"), ("DELETE", "Delete selected"), ("FINISH", "Finish Sketch"),
-         ("SEARCH", "Search tool"), ("PIE", "Radial menu"), ("SELECT_MENU", "Select (choose type)"), ("MODE_MENU", "Sketch type ring (Discrete / Continuous)"))
+         ("SEARCH", "Search (F3)"), ("PIE", "Sketch pie menu"), ("SELECT_MENU", "Select (choose type)"), ("MODE_MENU", "Sketch type (Discrete / Continuous)"))
 
 
 def all_commands():

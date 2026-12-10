@@ -1,10 +1,13 @@
-# Sketch KMP
+# Sketch KMP Lite
+
+> **Sketch KMP Lite** is the edition published on the Blender Extensions platform: it uses only Blender's own
+> interface (toolbar tools, gizmos, pie menus, menus and panels).
 
 **Author:** FALL GT KMP (KMP = Kreative Mechanic Project)  
-**Version:** 0.62.1  
+**Version:** 0.1.0 (Lite)  
 **License:** GNU GPL v3 or later (see [LICENSE](LICENSE))  
 **Minimum Blender version:** 4.2.0  
-**Repository:** https://github.com/FallGTKMP/Sketch-KMP  
+**Repository:** https://github.com/FallGTKMP/Sketch-KMP/tree/lite (Lite edition; the full edition is on the main branch)  
 **Bug reports and ideas:** https://github.com/FallGTKMP/Sketch-KMP/issues  
 **Contact:** https://github.com/FallGTKMP
 
@@ -13,13 +16,31 @@ do not have to read the code blind. Every file starts with a one-line descriptio
 
 ## Installation
 
-1. Download the latest ZIP from the [releases page](https://github.com/FallGTKMP/Sketch-KMP/releases) (or from the
+1. Download the latest ZIP from the [releases page](https://github.com/FallGTKMP/Sketch-KMP/releases) (Lite releases are tagged `lite-...`) (or from the
    repository's **Code > Download ZIP** button).
 2. In Blender, open **Edit > Preferences > Get Extensions** and choose **Install from Disk** in the top-right menu.
 3. Select the ZIP archive and enable the extension if Blender does not enable it automatically.
 
-Sketch KMP pairs well with [Orbit Gizmo Cube](https://github.com/FallGTKMP/Orbit-Gizmo-Cube), which can keep both
-add-ons on the same language. It is not required.
+Sketch KMP pairs well with [Orbit Gizmo Cube](https://github.com/FallGTKMP/Orbit-Gizmo-Cube) (both can share the
+same color theme). It is not required.
+
+## How to use
+
+- Start a sketch with **Ctrl+Y** (pie menu: Discrete / Continuous, then the plane), the **Sketch KMP** button in the
+  viewport header, or the **Sketch KMP** tab of the sidebar (N).
+- While a sketch is open, its tools appear in Blender's **toolbar (T)**: Select, Line, Rectangle, Circle, Arc, Slot,
+  Polygon, Spline, Point, Trim, Move / Rotate / Scale / Offset, Fillet, Mirror, patterns, Dimension, Constraints and
+  Project. Press and hold a tool button (or its key) to pick a variant.
+- The **Sketch** menu in the viewport header has every command, so Blender's search (**F3**) finds them too.
+- Options of the active tool (Mirror, Fillet, Polygon, patterns...) are in the **Tool Settings** header and in the
+  sidebar panel **Tool Options**.
+- **Right click** opens the sketch pie menu; **Tab** lets you type a measurement, shown in the header like Blender's
+  own G / R / S. Hints are shown in the status bar.
+
+## Languages
+
+All text is in English by default. Spanish, Portuguese and Swahili translations use Blender's own translation
+system: turn on **Edit > Preferences > Interface > Translation** and pick your language.
 
 ## The 5 folders
 
@@ -28,7 +49,7 @@ add-ons on the same language. It is not required.
 | `core/` | The **brain**: sketch data, math, the solver and the session | barely |
 | `tools/` | What each tool and each button **does** | only `actions`, `finish` and `operators` |
 | `properties/` | The **settings** and values (Sidebar and Preferences) | yes |
-| `ui/` | Everything you **see**: ribbon, radial menu, dimensions, panels, icons, colors | yes |
+| `ui/` | What you **see**: the sketch drawing (dimensions, constraint marks) and the native Blender UI (toolbar tools, pie menus, menus, panels) | yes |
 | `registration/` | **Registering** and unregistering the add-on in Blender | yes |
 
 ### core/ (the brain)
@@ -51,7 +72,7 @@ add-ons on the same language. It is not required.
 - `state.py` - how many clicks each tool needs and what can be typed
 - `constraints.py`, `dimension.py` - creating constraints and dimensions
 - `finish/` - **how the sketch ends**: sketch object, face, new face on the mesh and Face Cut
-- `actions/` - **what the mouse and keyboard do** (one task per file: drag, trim, radial menu, fields...)
+- `actions/` - **what the mouse and keyboard do** (one task per file: drag, trim, pie menus, typed fields...)
 - `operators/` - the Blender operators (the "buttons" Blender knows about)
 
 ### properties/
@@ -61,9 +82,11 @@ add-ons on the same language. It is not required.
 
 ### ui/
 - `theme.py` colors - `icons.py` icons - `gpu_draw.py` drawing helpers
-- `ribbon_draw.py` the ribbon - `pie_draw.py` the radial menu - `dialog_draw.py` the dialogs
+- `native/` - the **native Blender UI**: `toolbar.py` sketch tools in the toolbar (T), `menus.py` pie menus and the Sketch menu,
+  `ops.py` the operators they call, `tool_settings.py` tool options (Tool Settings header and sidebar), `feedback.py` status bar and header text
 - `view_3d.py` what is drawn in 3D - `overlay.py` the 2D layer - `dimension_draw.py` the dimensions - `live_draw.py` the live measurement
-- `layout/` - **where each button goes** (the same calculation is used for drawing and for detecting the click)
+- `pbox_draw.py` marks of the active tool on the sketch (mirror axes, picked corners, pattern preview)
+- `layout/` - the choices when finishing a sketch (Finish, Exit, how it leaves, Boolean modes)
 - `panels.py` Sidebar - `header_button.py` header button
 
 ## Where do I change...
@@ -71,9 +94,10 @@ add-ons on the same language. It is not required.
 | I want to change... | File |
 |---|---|
 | A color | `ui/theme.py` |
-| The text or order of the ribbon buttons | `core/constants.py` |
-| The position or size of the ribbon | `ui/layout/ribbon.py` |
-| The radial menu sectors | `core/constants.py` (`PIE` list) and `ui/layout/pie.py` |
+| The tools and their order in the toolbar | `ui/native/toolbar.py` (`groups`) and `core/constants.py` |
+| A toolbar icon | `dev_tools/make_tool_icons.py` (writes `assets/tool_icons/*.dat`) |
+| The right-click pie menu | `ui/native/menus.py` (`ARCH_MT_pie_main`) |
+| The Sketch menu in the header | `ui/native/menus.py` (`ARCH_MT_sketch`) |
 | The dimension key | Add-on Preferences, or `registration/keymap.py` |
 | What a click does with the Line tool | `tools/line.py` |
 | The three-point, center, tangent or dynamic arc | `tools/arc.py` |
@@ -94,8 +118,8 @@ add-ons on the same language. It is not required.
 ## How a click travels
 
 1. `tools/actions/events.py` receives the event and decides whether it handles it.
-2. `tools/actions/ribbon_buttons.py` checks whether you pressed a button; if not, `click_tools.py` treats it as a click
-   in the viewport.
+2. `tools/actions/ribbon_buttons.py` checks dimension labels and plane picking; otherwise `click_tools.py` treats it as
+   a click with the active tool (chosen in the toolbar, a menu or with a key).
 3. `tools/router.py` hands the click to the tool (`line.py`, `arc.py`...), which creates the shape in the `Sketch`.
 4. `core/solver.py` enforces the dimensions and `core/session.py` signals that something changed.
 5. `ui/` redraws everything.
@@ -105,7 +129,8 @@ add-ons on the same language. It is not required.
 1. Create `tools/my_tool.py` with a function `make_my_tool(sk, st, pts)` that creates the shape in `sk`.
 2. Register it in `MAKERS` in `tools/router.py`.
 3. Set how many clicks it needs in `NEEDED` (`tools/state.py`).
-4. Add its button in `core/constants.py` and its icon in `ui/icons.py`.
+4. Add it in `core/constants.py`, its toolbar group in `ui/native/toolbar.py` and its icon in `ui/icons.py`
+   (then run `dev_tools/make_tool_icons.py`).
 
 ## Golden rule
 
@@ -119,13 +144,13 @@ add-ons on the same language. It is not required.
 
 | Key | Does |
 |---|---|
-| L / R / C / A / S / P / W | Line / Rectangle / Circle / Arc / Slot / Polygon / Spline |
+| L / R / C / A / S / P / W | Line / Rectangle / Circle / Arc / Slot / Polygon / Spline (hold the key: pie menu with its variants) |
 | 1 / 2 / 3 / 4 | Select / Select Constraints / Select Dimensions / Select Special |
 | X | Construction: with something selected, turns it into construction geometry; select it again and X turns it back to normal |
-| Ctrl+Y | Outside the sketch: animated ring Sketch Discrete / Sketch Continuous, then the plane ring (XY, XZ, YZ, View, Pick Face/Edge/Vertex, rigid, Unfold, Project). Inside: changes the type of the current one |
-| Tab | Next dimension (never changes mode) |
+| Ctrl+Y | Outside the sketch: pie menu Sketch Discrete / Sketch Continuous, then the plane pie menu (XY, XZ, YZ, View, Pick Face/Edge/Vertex, rigid, Unfold, Project). Inside: changes the type of the current one |
+| Tab | Type a measurement (shown in the header, like Blender's G / R / S); Tab again = next one. Never changes mode |
 | Delete, Ctrl+Z, Ctrl+Shift+Z | Delete, undo, redo |
-| Right click | Radial menu (Esc closes it) |
+| Right click | Sketch pie menu (Finish, Dimension, constraints, Select, Sketch Mode) |
 
 Scale (MODIFY group, next to Rotate): select, press Next, set the base point, then move the cursor or type the factor
 with Tab (2 = double).
@@ -141,7 +166,7 @@ ethical request in [ETHICS.md](ETHICS.md); name and logo in [TRADEMARK.md](TRADE
 Sketch KMP does not connect to the internet and does not collect or send any data. Everything you draw stays in your
 Blender file.
 
-- Source code: https://github.com/FallGTKMP/Sketch-KMP
+- Source code (Lite): https://github.com/FallGTKMP/Sketch-KMP/tree/lite
 - Bugs and feature requests: https://github.com/FallGTKMP/Sketch-KMP/issues
 - Maintainer (FALL GT KMP): https://github.com/FallGTKMP
 - Security: [SECURITY.md](SECURITY.md). Conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).

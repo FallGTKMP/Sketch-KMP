@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from ..i18n import UI
+
 import bpy
 from bpy.props import EnumProperty, StringProperty
 
@@ -104,7 +104,6 @@ class ARCH_OT_vis_edit(bpy.types.Operator):
 
 
 def draw_section(layout, context):
-    layout = layout if isinstance(layout, UI) else UI(layout)
     """Sección 'Booleans and Sketches' del panel principal (solo cuando no hay un sketch abierto)."""
     s = getattr(context.window_manager, C.PROP)
     layout.separator()

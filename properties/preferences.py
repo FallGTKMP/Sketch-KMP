@@ -5,10 +5,8 @@
 
 from __future__ import annotations
 
-from .. import i18n
-from ..i18n import UI
 import bpy
-from bpy.props import FloatVectorProperty, BoolProperty, EnumProperty
+from bpy.props import BoolProperty, EnumProperty
 
 from ..core import constants
 from ..ui import theme
@@ -34,73 +32,21 @@ def _on_theme(self, context):
             pass
 
 
-def _on_icons(self, context):
-    """Cambia el estilo de los iconos de la cinta y el anillo."""
-    from ..ui import live_icons
-    live_icons.STYLE[0] = self.icon_style
-    try:
-        for win in bpy.context.window_manager.windows:
-            for area in win.screen.areas:
-                if area.type == 'VIEW_3D':
-                    area.tag_redraw()
-    except Exception:
-        pass
-
-
-def _on_cons_col(self, context):
-    """Color del cuadrito de hover/selección de las restricciones."""
-    from ..ui import live_icons
-    live_icons.CONS_SEL[0] = tuple(self.cons_highlight)
-    _on_icons(self, context)
-
-
-def _on_anim(self, context):
-    """Enciende o apaga las animaciones de la cinta y el anillo."""
-    from ..ui import anim
-    anim.ENABLED[0] = bool(self.ui_animations)
-
-
-def _on_language(self, context):
-    """Idioma de la cinta, anillos, ventanas y paneles (y el mismo en el Orbit Gizmo Cube si está sincronizado)."""
-    from .. import i18n
-    i18n.set_language(self.language)
-    i18n.redraw_all()
-    i18n.push_language(self, ("OGC_Preferences",))
-
-
 class ARCH_Preferences(bpy.types.AddonPreferences):
     bl_idname = __package__.rpartition(".")[0]    # el nombre del addon completo
 
-    theme: EnumProperty(name="Theme", description="Colors of the ribbon and side bars", items=theme.THEME_ITEMS, default="KMP", update=_on_theme)
-    icon_style: EnumProperty(name="Icon style", default="FUSION", update=_on_icons, items=[
-        ("FUSION", "Blender x FreeCAD", "Animated icons, each button with its own color (Blender orange/blue + FreeCAD red/yellow/green)"),
-        ("THEME", "Theme accent", "Animated icons in the accent color of the theme"),
-        ("CLASSIC", "Classic", "The previous PNG icons, without animation")])
-    cons_highlight: FloatVectorProperty(name="Constraint highlight", subtype='COLOR', size=3, min=0.0, max=1.0,
-                                        default=(0.80, 0.22, 0.22), update=_on_cons_col,
-                                        description="Hover/selection square of the constraint buttons (red, the classic)")
-    ui_animations: BoolProperty(name="UI animations", default=True, update=_on_anim,
-                                description="Ribbon and ring move smoothly (glow, sliding marker, bubbles). Off = instant, lighter")
-    language: EnumProperty(name="Language", default="EN", update=_on_language,
-                           items=i18n.enum_items(),
-                           description="Language of the ribbon, rings, windows and panels of Sketch KMP")
-    sync_language: BoolProperty(name="Sync language with Orbit Gizmo Cube", default=True,
-                                description="Changing the language here (or in the Orbit Gizmo Cube) changes it in both add-ons")
+    theme: EnumProperty(name="Theme", description="Colors of the sketch drawing (points, constraint marks, dimensions)",
+                        items=theme.THEME_ITEMS, default="KMP", update=_on_theme)
     sync_theme: BoolProperty(name="Sync theme with Orbit Gizmo Cube", default=True,
                              description="Changing the theme here (or in the Orbit Gizmo Cube) changes it in both add-ons")
 
     def draw(self, context):
         """Dibuja la ventana de Preferencias del addon."""
         import rna_keymap_ui
-        layout = UI(self.layout)
-        row = layout.row(align=True)
-        row.prop(self, "language", icon='WORLD')
-        row.prop(self, "sync_language", text="", icon='LINKED' if self.sync_language else 'UNLINKED')
+        layout = self.layout
         layout.prop(self, "theme")
         layout.prop(self, "sync_theme")
-        layout.prop(self, "icon_style")
-        layout.prop(self, "cons_highlight")
-        layout.prop(self, "ui_animations")
+        layout.label(text="Language: Edit > Preferences > Interface > Translation", icon='WORLD')
         box = layout.box()
         box.label(text="Dimension field key", icon='KEYINGSET')
         box.label(text="While drawing, this key (Tab by default) cycles the measurements: length, angle, radius, width, height.")

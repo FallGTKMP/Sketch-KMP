@@ -26,8 +26,8 @@ class ARCH_OT_sketch(bpy.types.Operator):
     sketch_type: EnumProperty(name="Sketch type", options={'SKIP_SAVE'}, default=modes.DISCRETE,
                               items=[(m, modes.INFO[m][0], modes.INFO[m][1]) for m in modes.ORDER])
 
-    plane_ring: BoolProperty(name="Plane ring", default=False, options={'SKIP_SAVE', 'HIDDEN'},
-                             description="Open the ring of planes right after starting (used by Ctrl+Y)")
+    plane_ring: BoolProperty(name="Plane menu", default=False, options={'SKIP_SAVE', 'HIDDEN'},
+                             description="Open the plane pie menu right after starting (used by Ctrl+Y)")
 
     @classmethod
     def poll(cls, context):
