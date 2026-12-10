@@ -168,9 +168,75 @@ class Patch:
         self.flat = flat                         # True: pasar de 3D a 2D es proyectar al plano (Project)
         self._cache = {}
         self.face_uv = []
+        self.fsz = []                            # vértices de cada cara, en el orden de los triángulos (abanicos)
         ls = [norm(sub(t[0][i], t[0][(i + 1) % 3])) for t in tris for i in range(3)]
         self.step = (sum(ls) / len(ls)) if ls else 1.0
+        srt = sorted(l for l in ls if l > 1e-12)         # lado corto típico: el ancho de cara por donde la superficie se curva
+        self.fine = max(srt[len(srt) // 5], self.step * 0.02) if srt else self.step
         self.box = [(min(p[0] for p in t[1]), min(p[1] for p in t[1]), max(p[0] for p in t[1]), max(p[1] for p in t[1])) for t in tris]
+
+    # -- guardar / cargar (el cortador del Live Boolean se reconstruye sobre la superficie)
+    def to_dict(self):
+        return {"tris": [[[list(q) for q in P], [list(q) for q in U]] for P, U in self.tris],
+                "frame": [list(q) for q in self.frame], "flat": bool(self.flat), "fsz": list(self.fsz)}
+
+    @classmethod
+    def from_dict(cls, d):
+        tris = [(tuple(tuple(q) for q in P), tuple(tuple(q) for q in U)) for P, U in d["tris"]]
+        pt = cls(tris, tuple(tuple(q) for q in d["frame"]), bool(d.get("flat", False)))
+        pt.fsz = list(d.get("fsz", []))
+        return pt
+
+    def face_polys(self):
+        """Contorno 2D de cada cara original (los abanicos de triángulos se vuelven a juntar). [] si no se sabe."""
+        if not self.fsz or sum(n - 2 for n in self.fsz) != len(self.tris):
+            return []
+        out, t = [], 0
+        for n in self.fsz:
+            fan = self.tris[t:t + n - 2]
+            out.append([fan[0][1][0]] + [tr[1][1] for tr in fan] + [fan[-1][1][2]])
+            t += n - 2
+        return out
+
+    def projected(self):
+        """El mismo parche visto desde su plano medio (como Project). Desplegar una superficie con doble curva
+        (esfera) deja huecos o solapes entre caras; proyectada, cada punto tiene un solo sitio: el cortador no se pliega."""
+        if self.flat:
+            return self
+        pr = getattr(self, "_proj", None)
+        if pr is None:
+            nsum, csum, w = (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), 0.0
+            for P, _U in self.tris:
+                a = cross(sub(P[1], P[0]), sub(P[2], P[0]))
+                area = norm(a) / 2.0
+                nsum, csum, w = add(nsum, mul(a, 0.5)), add(csum, mul(centroid(P), area)), w + area
+            n = unit(nsum)
+            if dot(n, self.frame[3]) < 0:
+                n = mul(n, -1.0)
+            o = mul(csum, 1.0 / max(w, 1e-30))
+            ref = (1.0, 0.0, 0.0) if abs(n[0]) < 0.9 else (0.0, 1.0, 0.0)
+            u = unit(sub(ref, mul(n, dot(ref, n))))
+            v = cross(n, u)
+            tris = [(P, tuple((dot(sub(q, o), u), dot(sub(q, o), v)) for q in P)) for P, _U in self.tris]
+            pr = self._proj = Patch(tris, (o, u, v, n), flat=True)
+            pr.fsz = list(self.fsz)
+        return pr
+
+    def normal_at(self, p, h=None):
+        """Normal hacia fuera de la superficie en el punto 2D p, suavizada sobre unas caras (no salta de cara en cara)."""
+        h = h or self.fine * 0.5
+        a, b = self.to_world((p[0] + h, p[1])), self.to_world((p[0] - h, p[1]))
+        c, d = self.to_world((p[0], p[1] + h)), self.to_world((p[0], p[1] - h))
+        n = cross(sub(a, b), sub(c, d))
+        if norm(n) < 1e-18:
+            n = self.frame[3]
+        sign = getattr(self, "_sign", None)
+        if sign is None:                          # 2D -> 3D puede estar en espejo: se compara una vez con la normal base
+            o = (0.0, 0.0)
+            a, b = self.to_world((o[0] + h, o[1])), self.to_world((o[0] - h, o[1]))
+            c, d = self.to_world((o[0], o[1] + h)), self.to_world((o[0], o[1] - h))
+            sign = self._sign = -1.0 if dot(cross(sub(a, b), sub(c, d)), self.frame[3]) < 0 else 1.0
+        return unit(mul(n, sign))
 
     # -- 2D -> 3D
     def to_world(self, p):
@@ -308,6 +374,7 @@ def unfold(faces):
     n0 = newell(faces[0]["p"])
     pt = Patch(tris, (c0, u0, v0, n0))
     pt.face_uv = [placed[i] for i in range(len(faces))]   # 2D de los vértices de cada cara (para Face Cut)
+    pt.fsz = [len(faces[i]["p"]) for i in order]
     return pt
 
 
@@ -338,4 +405,5 @@ def project(faces):
         tris += _fan(ps, fuv[-1])
     pt = Patch(tris, (o, u, v, n), flat=True)
     pt.face_uv = fuv                                       # 2D de los vértices de cada cara (para Face Cut)
+    pt.fsz = [len(f["p"]) for f in faces]
     return pt

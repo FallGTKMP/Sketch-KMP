@@ -1,7 +1,7 @@
 # Sketch KMP
 
 **Author:** FALL GT KMP (KMP = Kreative Mechanic Project)  
-**Version:** 0.62.1  
+**Version:** 0.62.2  
 **License:** GNU GPL v3 or later (see [LICENSE](LICENSE))  
 **Minimum Blender version:** 4.2.0  
 **Repository:** https://github.com/FallGTKMP/Sketch-KMP  

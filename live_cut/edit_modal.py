@@ -108,11 +108,22 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
     bl_label = "Edit Boolean"
     bl_options = {'REGISTER', 'UNDO'}
 
+    @staticmethod
+    def _find_cutter(context):
+        """El cortador elegido, o el del objeto / sketch elegido (el cortador suele estar oculto)."""
+        ob = context.active_object
+        if ob is not None and getattr(ob, "kmp_cut", None) is not None and ob.kmp_cut.is_cutter:
+            return ob
+        from .visibility import cutters_for
+        cs = cutters_for(context)
+        if not cs and ob is not None:                          # el sketch de un corte: su cortador lo sigue
+            cs = [o for o in bpy.data.objects if getattr(o, "kmp_cut", None) is not None and o.kmp_cut.is_cutter
+                  and o.kmp_cut.source is ob]
+        return cs[-1] if cs else None
+
     @classmethod
     def poll(cls, context):
-        ob = context.active_object
-        return context.area is not None and context.area.type == 'VIEW_3D' and ob is not None \
-            and getattr(ob, "kmp_cut", None) is not None and ob.kmp_cut.is_cutter
+        return context.area is not None and context.area.type == 'VIEW_3D' and cls._find_cutter(context) is not None
 
     # ------------------------------------------------------------------ diseño del cuadro (sirve para dibujar y para pulsar)
     def box_layout(self, sc):
@@ -336,7 +347,13 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
             with context.temp_override(region=reg):
                 bpy.ops.architect.live_cut_edit('INVOKE_DEFAULT')
             return {'FINISHED'}
-        self.cutter = context.active_object
+        self.cutter = self._find_cutter(context)
+        if self.cutter is not context.active_object:           # se eligió la pieza o el sketch: se edita su cortador
+            try:
+                self.cutter.hide_set(False)
+                context.view_layer.objects.active = self.cutter
+            except RuntimeError:
+                pass
         self.cut_name = self.cutter.name          # (no 'self.name': ese nombre ya lo usa Blender en los operadores)
         self.area, self.region, self.rv3d = context.area, context.region, context.region_data
         self.area_ptr = context.area.as_pointer()

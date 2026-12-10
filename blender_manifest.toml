@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "sketch_kmp"
-version = "0.62.1"
+version = "0.62.2"
 name = "Sketch KMP"
 tagline = "Parametric sketch by FALL GT KMP (Kreative Mechanic Project)"
 maintainer = "FALL GT KMP"

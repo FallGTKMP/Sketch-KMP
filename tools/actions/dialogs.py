@@ -68,5 +68,10 @@ def cut_action(op, context, S, bid, edit):
         traceback.print_exc()
         ok, msg = False, "The cut failed (see the console). Nothing was closed: try another mode or Back"
     S.msg = msg
+    if not ok:                                          # el aviso se ve también como los de Blender
+        try:
+            op.report({'WARNING'}, msg)
+        except Exception:
+            pass
     S.area.tag_redraw()
     return {'RUNNING_MODAL'}

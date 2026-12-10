@@ -50,3 +50,25 @@ def build(faces, mode):
     """SurfacePlane desde caras [{'vi','p'}] o None si no son continuas. mode: 'UNFOLD' | 'PROJECT'."""
     patch = M.unfold(faces) if mode == 'UNFOLD' else M.project(faces)
     return SurfacePlane(patch, mode, faces) if patch is not None else None
+
+
+PATCH_PROP, MODE_PROP = "kmp_patch", "kmp_patch_mode"
+
+
+def store(ob, plane):
+    """Guarda la superficie en el objeto sketch: así se puede volver a editar y el corte vivo la reconstruye."""
+    import json
+    ob[PATCH_PROP] = json.dumps(plane.patch.to_dict())
+    ob[MODE_PROP] = plane.mode
+
+
+def of_object(ob):
+    """SurfacePlane guardado en un objeto sketch (o None: plano, o un sketch curvo de una versión anterior)."""
+    raw = ob.get(PATCH_PROP) if ob is not None else None
+    if not raw:
+        return None
+    import json
+    try:
+        return SurfacePlane(M.Patch.from_dict(json.loads(raw)), ob.get(MODE_PROP, 'PROJECT'))
+    except Exception:
+        return None

@@ -95,8 +95,7 @@ def begin(context, S, mode, edit):
 
 
 def _begin(context, S, mode, edit, made):
-    if getattr(S.plane, "surface", False):
-        return False, "Live boolean needs a flat plane (on a curved surface use Create New Face)"
+    surface = getattr(S.plane, "surface", False)            # Multiple Planes: el cortador se pega a la superficie
     loops, _o = S.sketch.loops()
     if not loops:
         return False, "Live boolean needs a closed shape"
@@ -121,7 +120,11 @@ def _begin(context, S, mode, edit, made):
     sketches = _collection(context, SKETCHES)
     sketches.objects.link(sk_ob)
     made["sk"] = sk_ob
-    build.rebuild(sk_ob, S.sketch, 'SKETCH')
+    if surface:
+        from ..core import surface_plane
+        surface_plane.store(sk_ob, S.plane)
+        sk_ob[build.object_output.SURFACE_PROP] = True
+    build.rebuild(sk_ob, S.sketch, 'SKETCH', S.plane if surface else None)
     label = "%s.%03d" % (cut_modes.INFO[mode][0], num)       # el cortador se llama como su operación y el número de su sketch
     me = bpy.data.meshes.new(label)
     cutter = bpy.data.objects.new(label, me)
@@ -137,6 +140,9 @@ def _begin(context, S, mode, edit, made):
             m = o.data
             bpy.data.objects.remove(o)
             bpy.data.meshes.remove(m)
+        if surface and S.plane.mode == 'UNFOLD':
+            return False, ("This surface curves in two directions (like a sphere): unfolded, the shape does not close. "
+                           "Use Multiple Planes > Project for this cut")
         return False, "Could not build the cutter from this sketch"
     coll = _collection(context, COLLECTION)
     coll.objects.link(cutter)
@@ -159,6 +165,12 @@ def _begin(context, S, mode, edit, made):
     k.solver = 'FAST'                                        # mientras se arrastra: rápido; al confirmar pasa a Exact
     context.view_layer.update()                              # el cortador es hijo del sketch: se actualiza su matriz antes de leerla
     n = (cutter.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized()
-    S.livecut = {"ob": cutter.name, "p0": cutter.matrix_world.translation.copy(), "n": n, "buf": "", "dups": dups}
+    p0 = cutter.matrix_world.translation.copy()
+    if surface:                                              # el ratón arrastra la profundidad por la normal del centro del sketch
+        pts = [p for g in S.sketch.loop_groups(loops) for p in g[0]]
+        c2 = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+        pt = S.plane.patch
+        p0, n = Vector(pt.to_world(c2)), Vector(pt.frame[3] if pt.flat else pt.normal_at(c2))
+    S.livecut = {"ob": cutter.name, "p0": p0, "n": n, "buf": "", "dups": dups}
     S.dialog, S.stage = None, 'DRAW'
     return True, "Move the mouse to set the depth. Click = confirm (then the Edit Boolean box opens for chamfer / fillet / arc), type a number + Enter, Esc = cancel"

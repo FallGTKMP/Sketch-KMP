@@ -36,9 +36,13 @@ def begin_session(context, op, obj=None, sketch_type=None):
         if obj.mode != 'OBJECT':
             op.report({'ERROR'}, "Leave %s mode on that object before editing its sketch" % obj.mode.title())
             return {'CANCELLED'}
+        surf = None
         if obj.get("sketch_kmp_surface"):
-            op.report({'ERROR'}, "Sketches made on a curved surface (Multiple Planes) can't be edited yet")
-            return {'CANCELLED'}
+            from ...core import surface_plane
+            surf = surface_plane.of_object(obj)
+            if surf is None:
+                op.report({'ERROR'}, "This curved-surface sketch was made with an older version and can't be edited: draw it again")
+                return {'CANCELLED'}
         loaded = build.load(obj)
         if loaded is None:
             op.report({'ERROR'}, "This object has no Sketch KMP sketch")
@@ -54,8 +58,11 @@ def begin_session(context, op, obj=None, sketch_type=None):
     if loaded is not None:
         S.sketch, S.obj, S.editing, S.stage = loaded, obj, True, 'DRAW'
         s.resolution = loaded.res
-        pl = plane_mod.from_matrix(obj.matrix_world)
-        S.set_base(pl, [("origin", pl.o)])
+        if surf is not None:                                        # sobre la superficie donde se dibujó
+            S.set_base(surf, [("origin", surf.to_world((0.0, 0.0)))])
+        else:
+            pl = plane_mod.from_matrix(obj.matrix_world)
+            S.set_base(pl, [("origin", pl.o)])
         S.msg = "Editing sketch: change it and press Finish Sketch to update the object"
     else:
         # Se reconoce solo el modo de Blender: en Modo Objeto el sketch acaba en un objeto; en Modo Edición, en la malla.
