@@ -16,15 +16,28 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
     bl_label = "Edit Boolean"
     bl_options = {'REGISTER', 'UNDO'}
 
-    cut_name: StringProperty(options={'SKIP_SAVE', 'HIDDEN'})
+    cut_name: StringProperty(options={'SKIP_SAVE', 'HIDDEN'})  # vacío: el cortador de lo seleccionado
+
+    @staticmethod
+    def _cutter(context):
+        """El cortador elegido, o el del objeto / sketch elegido (el cortador suele estar oculto)."""
+        ob = context.active_object
+        if ob is not None and getattr(ob, "kmp_cut", None) is not None and ob.kmp_cut.is_cutter:
+            return ob
+        from .visibility import cutters_for
+        cs = cutters_for(context)
+        if not cs and ob is not None:                          # el sketch de un corte: su cortador lo sigue
+            cs = [o for o in bpy.data.objects if getattr(o, "kmp_cut", None) is not None and o.kmp_cut.is_cutter
+                  and o.kmp_cut.source is ob]
+        return cs[-1] if cs else None
 
     @classmethod
     def poll(cls, context):
-        ob = context.active_object
-        return ob is not None and getattr(ob, "kmp_cut", None) is not None and ob.kmp_cut.is_cutter
+        return cls._cutter(context) is not None
 
     def invoke(self, context, event):
-        self.cut_name = context.active_object.name
+        if not self.cut_name:
+            self.cut_name = self._cutter(context).name
         return context.window_manager.invoke_popup(self, width=340)
 
     def draw(self, context):

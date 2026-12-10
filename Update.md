@@ -2,9 +2,9 @@
 
 ## Lite 0.1.1
 - **Live Boolean on curved surfaces (Multiple Planes).** It used to refuse with "needs a flat plane". Now the cutter
-  wraps onto the surface with as little geometry as possible: for a plain cut, its floor copies the faces of the
-  surface (one piece per face it touches), so a low-poly mesh stays low-poly and easy to edit. With chamfer / fillet
-  edges the caps are a quad grid (4-sided shapes) or concentric quad rings (round shapes). **Project** cuts straight along the projection direction (like a
+  wraps onto the surface with as little geometry as possible: its floor and walls follow the faces of the surface
+  (one piece per face it touches, a point only where it crosses an edge of the mesh), also with chamfer / fillet /
+  arc edges, so a low-poly mesh stays low-poly and easy to edit. **Project** cuts straight along the projection direction (like a
   drill); **Unfold** follows the surface normal (like an engraving wrapped on a cylinder). Chamfer / fillet / arc
   edges, holes, Join and the depth drag work the same as on a flat plane. The saved Sketch object stays on the surface.
 - Unfold on a surface that curves in two directions (a sphere) cannot close the shape: it now says so and suggests
@@ -15,6 +15,9 @@
   (- / + or click the value to type it).
 - **Pick Face** aligns the sketch plane with the edges of the face (on spheres, cylinders and tilted faces it no
   longer comes out rotated). On standing faces the sketch's Y axis points up.
+- **Edit Sketch works on curved-surface sketches** (Multiple Planes): the surface is saved with the sketch, the edit
+  opens on it and the cut follows the changes. (Curved sketches made with 0.1.0 have no saved surface: draw them again.)
+- **Edit Boolean** also opens with the target object or the cut's sketch selected (the cutter is usually hidden).
 - If a finish choice fails, the warning is shown like Blender's own and the choices open again.
 
 ## Lite 0.1.0

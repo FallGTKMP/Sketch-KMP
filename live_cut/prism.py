@@ -203,6 +203,48 @@ def _with_crossings(pts, edges):
     return out
 
 
+def _ring_crossings(offs, edges, tol):
+    """offs[j][i] = contorno i a la altura j (mismos puntos en todas las alturas). Añade, en todas las alturas a la vez,
+    un punto donde la boca o el fondo cruzan una arista de las caras (exacto: ahí van las tapas) y donde lo hacen las
+    alturas de en medio si no hay ya uno cerca. Cada tramo queda dentro de una cara y las paredes tienen los mismos
+    puntos arriba y abajo (malla cerrada, sin puntos de más)."""
+    out = [[None] * len(offs[0]) for _ in offs]
+    last = len(offs) - 1
+    for i in range(len(offs[0])):
+        n = len(offs[0][i])
+        r0 = offs[0][i]
+        exact = [[] for _ in range(n)]
+        mid = [[] for _ in range(n)]
+        for j, rs in enumerate(offs):
+            r = rs[i]
+            for q in range(n):
+                a, b = r[q], r[(q + 1) % n]
+                ts = [t for t in (_seg_x(a, b, c, d) for c, d in edges) if t is not None]
+                (exact if j in (0, last) else mid)[q] += ts
+        extra = []
+        for q in range(n):
+            a, b = r0[q], r0[(q + 1) % n]
+            seg = max(math.hypot(b[0] - a[0], b[1] - a[1]), 1e-12)
+            keep = []
+            sh = min(tol * 0.05 / seg, 1e-3)                  # un pelo al lado de la arista: el Boolean Exact no se
+            for t in sorted(exact[q]):                        # encuentra arista contra arista (eso deja agujeritos)
+                t = min(t + sh, 1.0 - 1e-6)
+                if not keep or t - keep[-1] > 1e-4:
+                    keep.append(t)
+            for t in sorted(mid[q]):                          # alturas de en medio: solo si no hay un punto cerca
+                if all(abs(t - k) * seg > tol for k in keep) and t * seg > tol and (1.0 - t) * seg > tol:
+                    keep.append(t)
+            extra.append(sorted(keep))
+        for j, rs in enumerate(offs):
+            r, pts = rs[i], []
+            for q in range(n):
+                a, b = r[q], r[(q + 1) % n]
+                pts.append(a)
+                pts += [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in extra[q]]
+            out[j][i] = pts
+    return out
+
+
 def _cap_facets(bm, rings, fpolys, tol):
     """Tapa con la MISMA topología que la superficie: un trozo (n-gon) por cada cara de la malla que toca la forma.
     Cada trozo está dentro de una cara plana: sigue la superficie sin puntos de más (malla limpia, fácil de editar)."""
@@ -444,7 +486,7 @@ def build_bm(sk, depth, k=None, patch=None):
     D = abs(depth)
     prof, W, fl, Wf = _edges(k, depth, sk)
     fpolys = patch.face_polys() if patch is not None else []
-    facet = bool(fpolys) and not prof and not fl              # corte simple: la tapa copia las caras de la superficie
+    facet = bool(fpolys)                                      # la tapa y las paredes copian las caras de la superficie
     fedges = _face_edges(fpolys) if facet else []
     steps = [(W, -eps)] + prof if prof else [(0.0, -eps)]
     if fl:
@@ -462,7 +504,6 @@ def build_bm(sk, depth, k=None, patch=None):
                 if _crosses([r for r, _o in loops2]):
                     bm.free()
                     return None
-            loops2 = [(_with_crossings(r, fedges), o) for r, o in loops2]
         elif L:
             q4 = _quad_sides(outer, L) if not holes else None
             if q4 is not None:                                  # 4 lados: cuadrícula de quads
@@ -484,9 +525,12 @@ def build_bm(sk, depth, k=None, patch=None):
                     bm.free()
                     return None
         rings = []                                              # rings[j][i] = vértices del contorno i a la altura j
-        for o, u in steps:
+        offs = [[flare.offset_loop(pts, o, is_outer) for pts, is_outer in loops2] for o, _u in steps]
+        if facet:                                               # un punto donde CUALQUIER altura cruza una arista de cara
+            offs = _ring_crossings(offs, fedges, patch.fine * 0.08)
+        for (o, u), rs in zip(steps, offs):
             z = -u * sgn
-            rings.append([[bm.verts.new((x, y, z)) for x, y in flare.offset_loop(pts, o, is_outer)] for pts, is_outer in loops2])
+            rings.append([[bm.verts.new((x, y, z)) for x, y in r] for r in rs])
         for j in range(len(rings) - 1):                         # paredes entre alturas consecutivas
             for i in range(len(loops2)):
                 a, b = rings[j][i], rings[j + 1][i]
@@ -498,7 +542,7 @@ def build_bm(sk, depth, k=None, patch=None):
                         pass
         if facet:
             for rg in (rings[0], rings[-1]):
-                if not _cap_facets(bm, rg, fpolys, L * 1e-4):
+                if not _cap_facets(bm, rg, fpolys, patch.fine * 0.012):
                     _cap(bm, rg, L)
         elif L:                                                 # tapas (en una superficie curva: anillos o red regular)
             for rg in (rings[0], rings[-1]):

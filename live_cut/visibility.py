@@ -97,7 +97,7 @@ class ARCH_OT_vis_edit(bpy.types.Operator):
         c.select_set(True)
         context.view_layer.objects.active = c
         if self.what == 'BOOL':
-            bpy.ops.architect.live_cut_edit('INVOKE_DEFAULT')
+            bpy.ops.architect.live_cut_edit('INVOKE_DEFAULT', cut_name=c.name)
         else:
             bpy.ops.architect.sketch('INVOKE_DEFAULT', edit=True)
         return {'FINISHED'}

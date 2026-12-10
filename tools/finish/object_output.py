@@ -49,6 +49,9 @@ def rebuild(ob, sk, role=None, plane=None):
         from ...live_cut import prism
         return prism.rebuild(ob, sk)
     role = role or ob.get(C.ROLE_PROP, 'SKETCH')
+    if plane is None and ob.get(SURFACE_PROP):                # sketch sobre una superficie: sigue pegado a ella
+        from ...core import surface_plane
+        plane = surface_plane.of_object(ob)
     old, ob.data = ob.data, make_mesh(sk, role, ob.name, plane)
     if old is not None and old.users == 0:
         bpy.data.meshes.remove(old)
@@ -72,7 +75,9 @@ def create(context, sk, plane, role, name="Sketch"):
     ob.matrix_world = plane.matrix()
     rebuild(ob, sk, role, plane)
     if getattr(plane, "surface", False):
-        ob[SURFACE_PROP] = True                       # hecho sobre una superficie curva: aún no se puede reeditar
+        from ...core import surface_plane
+        ob[SURFACE_PROP] = True                       # hecho sobre una superficie curva: se guarda para reeditarlo
+        surface_plane.store(ob, plane)
     return ob
 
 

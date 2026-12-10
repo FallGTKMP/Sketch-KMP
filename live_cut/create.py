@@ -121,7 +121,8 @@ def _begin(context, S, mode, edit, made):
     sketches.objects.link(sk_ob)
     made["sk"] = sk_ob
     if surface:
-        sk_ob[prism.PATCH_PROP] = json.dumps(S.plane.patch.to_dict())
+        from ..core import surface_plane
+        surface_plane.store(sk_ob, S.plane)
         sk_ob[build.object_output.SURFACE_PROP] = True
     build.rebuild(sk_ob, S.sketch, 'SKETCH', S.plane if surface else None)
     label = "%s.%03d" % (cut_modes.INFO[mode][0], num)       # el cortador se llama como su operación y el número de su sketch
