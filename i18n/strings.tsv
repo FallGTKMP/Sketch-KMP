@@ -717,3 +717,10 @@ Enter or leave the active camera view	Enter or leave the active camera view	Entr
 Home View	Home View	Vista de inicio	Vista inicial	Mwonekano wa nyumbani	
 Orbit Step	Orbit Step	Paso de giro	Passo de giro	Hatua ya kuzunguka	
 Units	Units	Unidades	Unidades	Vizio	
+Circle segments	Circle segments	Segmentos del círculo	Segmentos do círculo	Vipande vya duara	Circle segments
+Arc segments	Arc segments	Segmentos del arco	Segmentos do arco	Vipande vya tao	Arc segments
+Ellipse segments	Ellipse segments	Segmentos de la elipse	Segmentos da elipse	Vipande vya duaradufu	Ellipse segments
+Spline Segments	Spline Segments	Segmentos de la spline	Segmentos da spline	Vipande vya spline	Spline Segments
+Segments of each curve (click a value to type it)	Segments of each curve (click a value to type it)	Segmentos de cada curva (clic en un valor para escribirlo)	Segmentos de cada curva (clique num valor para digitá-lo)	Vipande vya kila mkunjo (bofya thamani kuiandika)	Segments of each curve (click a value to type it)
+Select one spline	Select one spline	Selecciona una spline	Selecione uma spline	Chagua spline moja	Select one spline
+Segments of each curve of the selected spline	Segments of each curve of the selected spline	Segmentos de cada curva de la spline seleccionada	Segmentos de cada curva da spline selecionada	Vipande vya kila mkunjo wa spline iliyochaguliwa	Segments of each curve of the selected spline

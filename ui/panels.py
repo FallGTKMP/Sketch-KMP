@@ -115,19 +115,10 @@ class ARCH_PT_sketch_opts(bpy.types.Panel):
         S = session.S
         curves = [e for e in S.sel if e in S.sketch.ents and S.sketch.ents[e]["t"] in ("C", "A", "E", "S")]
         if len(curves) == 1 and S.sketch.ents[curves[0]]["t"] == "S":
+            from .native.tool_settings import spline_rows
             counts = S.sketch.spline_counts(curves[0])
             box.label(text="Spline: %d curve(s), %d segments" % (len(counts), sum(counts)), translate=False)
-            col = box.column(align=True)
-            for i, n in enumerate(counts):
-                row = col.row(align=True)
-                op = row.operator("architect.span_segments", text="Curve %d" % (i + 1), translate=False,
-                                  depress=getattr(S, "seg_curve", None) == i and getattr(S, "seg_eid", None) == curves[0])
-                op.curve, op.delta = i, 0
-                op = row.operator("architect.span_segments", text="", icon='REMOVE')
-                op.curve, op.delta = i, -1
-                row.label(text=str(n), translate=False)
-                op = row.operator("architect.span_segments", text="", icon='ADD')
-                op.curve, op.delta = i, 1
+            spline_rows(box, S, curves[0])
         elif len(curves) == 1:
             box.prop(s, "curve_segments", text="Selected curve segments")
         else:

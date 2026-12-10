@@ -170,7 +170,35 @@ class Patch:
         self.face_uv = []
         ls = [norm(sub(t[0][i], t[0][(i + 1) % 3])) for t in tris for i in range(3)]
         self.step = (sum(ls) / len(ls)) if ls else 1.0
+        srt = sorted(l for l in ls if l > 1e-12)         # lado corto típico: el ancho de cara por donde la superficie se curva
+        self.fine = max(srt[len(srt) // 5], self.step * 0.02) if srt else self.step
         self.box = [(min(p[0] for p in t[1]), min(p[1] for p in t[1]), max(p[0] for p in t[1]), max(p[1] for p in t[1])) for t in tris]
+
+    # -- guardar / cargar (el cortador del Live Boolean se reconstruye sobre la superficie)
+    def to_dict(self):
+        return {"tris": [[[list(q) for q in P], [list(q) for q in U]] for P, U in self.tris],
+                "frame": [list(q) for q in self.frame], "flat": bool(self.flat)}
+
+    @classmethod
+    def from_dict(cls, d):
+        tris = [(tuple(tuple(q) for q in P), tuple(tuple(q) for q in U)) for P, U in d["tris"]]
+        return cls(tris, tuple(tuple(q) for q in d["frame"]), bool(d.get("flat", False)))
+
+    def normal_at(self, p, h=None):
+        """Normal hacia fuera de la superficie en el punto 2D p, suavizada sobre unas caras (no salta de cara en cara)."""
+        h = h or self.fine * 0.5
+        a, b = self.to_world((p[0] + h, p[1])), self.to_world((p[0] - h, p[1]))
+        c, d = self.to_world((p[0], p[1] + h)), self.to_world((p[0], p[1] - h))
+        n = cross(sub(a, b), sub(c, d))
+        if norm(n) < 1e-18:
+            n = self.frame[3]
+        sign = getattr(self, "_sign", None)
+        if sign is None:                          # 2D -> 3D puede estar en espejo: se compara una vez con la normal base
+            o = (0.0, 0.0)
+            a, b = self.to_world((o[0] + h, o[1])), self.to_world((o[0] - h, o[1]))
+            c, d = self.to_world((o[0], o[1] + h)), self.to_world((o[0], o[1] - h))
+            sign = self._sign = -1.0 if dot(cross(sub(a, b), sub(c, d)), self.frame[3]) < 0 else 1.0
+        return unit(mul(n, sign))
 
     # -- 2D -> 3D
     def to_world(self, p):

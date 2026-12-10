@@ -4,7 +4,7 @@
 > interface (toolbar tools, gizmos, pie menus, menus and panels).
 
 **Author:** FALL GT KMP (KMP = Kreative Mechanic Project)  
-**Version:** 0.1.0 (Lite)  
+**Version:** 0.1.1 (Lite)  
 **License:** GNU GPL v3 or later (see [LICENSE](LICENSE))  
 **Minimum Blender version:** 4.2.0  
 **Repository:** https://github.com/FallGTKMP/Sketch-KMP/tree/lite (Lite edition; the full edition is on the main branch)  

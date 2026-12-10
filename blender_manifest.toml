@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "sketch_kmp"
-version = "0.1.0"
+version = "0.1.1"
 name = "Sketch KMP Lite"
 tagline = "Parametric CAD sketch with constraints and dimensions"
 maintainer = "FALL GT KMP"

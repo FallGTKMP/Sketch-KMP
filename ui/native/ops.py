@@ -7,7 +7,7 @@ interfaz dibujada (commands.run, pie_action, pbox_press, dialog_action), así el
 from __future__ import annotations
 
 import bpy
-from bpy.props import IntProperty, StringProperty
+from bpy.props import BoolProperty, IntProperty, StringProperty
 
 from ...core import session
 
@@ -116,6 +116,7 @@ class ARCH_OT_span_segments(_SessionOp, bpy.types.Operator):
 
     curve: IntProperty(options={'SKIP_SAVE'})
     delta: IntProperty(default=0, options={'SKIP_SAVE'})
+    type: BoolProperty(default=False, options={'SKIP_SAVE'})
 
     def execute(self, context):
         S = session.S
@@ -128,6 +129,8 @@ class ARCH_OT_span_segments(_SessionOp, bpy.types.Operator):
         S.seg_eid, S.seg_curve = eid, self.curve                # se resalta sobre la spline
         if self.delta:
             S.set_span_segments(eid, self.curve, max(1, counts[self.curve] + self.delta))
+        elif self.type:                                         # escribir el valor: se ve en la cabecera, Enter lo aplica
+            S.edit_seg, S.field, S.buf = True, 0, ""
         _redraw(S)
         return {'FINISHED'}
 

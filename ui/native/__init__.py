@@ -9,9 +9,9 @@ barra de estado y cabecera. Sustituye a la cinta, los anillos y los cuadros que 
 
 from __future__ import annotations
 
-from . import feedback, menus, ops, toolbar
+from . import feedback, menus, ops, tool_settings, toolbar
 
-classes = tuple(ops.classes) + tuple(menus.classes)
+classes = tuple(ops.classes) + tuple(menus.classes) + tuple(tool_settings.classes)
 
 
 def on_begin(S, context):
