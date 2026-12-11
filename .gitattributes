@@ -1,0 +1,4 @@
+# Lo que NO entra en el ZIP de las releases (solo sirve al repositorio)
+.github/        export-ignore
+.gitignore      export-ignore
+.gitattributes  export-ignore

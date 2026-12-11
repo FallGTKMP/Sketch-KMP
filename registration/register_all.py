@@ -23,6 +23,8 @@ def register():
     setattr(bpy.types.WindowManager, C.PROP, bpy.props.PointerProperty(type=ARCH_Settings))
     from ..live_cut.props import KMP_Cut
     bpy.types.Object.kmp_cut = bpy.props.PointerProperty(type=KMP_Cut)
+    from ..press_solid.props import KMP_Solid
+    bpy.types.Object.kmp_solid = bpy.props.PointerProperty(type=KMP_Solid)
     bpy.types.VIEW3D_MT_editor_menus.append(header_button)
     register_keymap()
     from ..ui import mode_menu
@@ -64,6 +66,8 @@ def unregister():
         pass
     if hasattr(bpy.types.Object, "kmp_cut"):
         del bpy.types.Object.kmp_cut
+    if hasattr(bpy.types.Object, "kmp_solid"):
+        del bpy.types.Object.kmp_solid
     if hasattr(bpy.types.WindowManager, C.PROP):
         delattr(bpy.types.WindowManager, C.PROP)
     for cls in reversed(ALL_CLASSES):

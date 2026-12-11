@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Cada push a main (o a lite) arma el ZIP del addon y lo guarda en Releases, sin comandos extra:
+#   - versión NUEVA en blender_manifest.toml  -> Release oficial (main: v0.63.0, "Latest"; lite: lite-v0.1.0)
+#   - misma versión (correcciones)            -> se actualiza UNA sola pre-release "dev" / "lite-dev" con el último código
+# El nombre y la versión salen de blender_manifest.toml (Sketch-KMP-0.63.0.zip).
+name: Release ZIP
+
+on:
+  push:
+    branches: [main, lite]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the ZIP and publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -m1 '^version' blender_manifest.toml | cut -d'"' -f2)
+          NAME=$(grep -m1 '^name' blender_manifest.toml | cut -d'"' -f2)
+          FILE="${NAME// /-}-$VERSION.zip"
+          SHORT="${GITHUB_SHA::7}"
+          if [ "$GITHUB_REF_NAME" = "lite" ]; then
+            TAG="lite-v$VERSION"; DEV="lite-dev"; LATEST="--latest=false"
+          else
+            TAG="v$VERSION"; DEV="dev"; LATEST="--latest"
+          fi
+          git archive --format=zip -o "$FILE" HEAD
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Version $VERSION already released: updating the development build ($DEV)"
+            DEVFILE="${NAME// /-}-$VERSION-dev-$SHORT.zip"
+            cp "$FILE" "$DEVFILE"
+            gh release delete "$DEV" --yes --cleanup-tag >/dev/null 2>&1 || true
+            gh release create "$DEV" "$DEVFILE" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "$NAME $VERSION - development build ($SHORT)" \
+              --notes "Automatic build of the latest commit on $GITHUB_REF_NAME ($SHORT). Work in progress: it is replaced on every push. For a stable version use the release marked Latest."
+          else
+            echo "New version $VERSION: creating release $TAG"
+            gh release create "$TAG" "$FILE" --target "$GITHUB_SHA" --title "$NAME $VERSION" --generate-notes $LATEST
+          fi

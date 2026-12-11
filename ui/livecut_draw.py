@@ -15,9 +15,13 @@ def draw_livecut_box(S, sc):
     ob = bpy.data.objects.get(S.livecut["ob"])
     if ob is None:
         return
-    d = ob.kmp_cut.depth
+    from ..live_cut.props import props_of
+    d = props_of(ob).depth
     typing = S.livecut["buf"]
-    label = "Depth" + (" (out)" if d < 0 else "")
+    if S.livecut.get("solid"):
+        label = "Distance" + (" (flipped)" if d > 0 else "")
+    else:
+        label = "Depth" + (" (out)" if d < 0 else "")
     val = (typing + "|") if typing else S.fmt(abs(d))
     x, y = S.mouse[0] + 22 * sc, S.mouse[1] - 40 * sc
     w, h = 190 * sc, 30 * sc

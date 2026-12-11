@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Sketch KMP - Copyright (C) 2026 FALL GT KMP (Kreative Mechanic Project)
 # This program is free software: see the LICENSE file (GNU GPL v3 or later). It comes with NO WARRANTY.
-"""Iconos animados de las ventanas de cierre (Finish sketch, Boolean modes) y del cuadro Edit Boolean
-(modos de corte y biseles de la boca / del fondo). f(t, h): t = reloj, h = 0..1 ratón encima."""
+"""Iconos animados de las ventanas de cierre (Finish sketch, Boolean modes, Press solid) y de los cuadros Edit Boolean
+y Edit Press Solid (modos, extensiones y biseles). f(t, h): t = reloj, h = 0..1 ratón encima."""
 
 from __future__ import annotations
 
@@ -270,10 +270,147 @@ def flip(t, h):
     return [L(top, "main", 1.2), F(arrow_head(top[-1], top[-3], 0.28), "main"), L(bot, "hot", 1.2), F(arrow_head(bot[-1], bot[-3], 0.28), "hot")]
 
 
+# ----------------------------------------------------------------- Press solid (sólido extruido, en isométrica)
+_SQ = 0.5
+
+
+def _prism(z0, z1, role_top="main", role_side="main", fill_top=True, shape=None):
+    """Prisma de base cuadrada (o 'shape' [(x, y)] cerrado) entre las alturas z0 y z1, en isométrica."""
+    s = _SQ
+    pts = shape or [(-s, -s), (s, -s), (s, s), (-s, s)]
+    lo = [iso(x, y, z0) for x, y in pts]
+    hi = [iso(x, y, z1) for x, y in pts]
+    out = []
+    if fill_top:
+        out.append(F([(hi[0], hi[i], hi[i + 1]) for i in range(1, len(hi) - 1)], "soft"))
+        if not shape:                                       # las dos caras de delante, un poco más tenues
+            for a, b in ((1, 2), (2, 3)):
+                out.append(F([(lo[a], lo[b], hi[b]), (lo[a], hi[b], hi[a])], "soft"))
+    if shape:
+        out.append(L(lo + lo[:1], "ghost", 0.9))
+    else:                                                   # base: delante firme, detrás tenue (oculta)
+        out.append(L([lo[1], lo[2], lo[3]], role_side, 1.0))
+        out.append(L([lo[3], lo[0], lo[1]], "ghost", 0.8))
+    out.append(L(hi + hi[:1], role_top, 1.2))
+    vis = range(len(pts)) if shape else (1, 2, 3)          # aristas verticales que se ven (la de atrás no)
+    for i in vis:
+        out.append(L([lo[i], hi[i]], role_side, 1.0))
+    if not shape:
+        out.append(L([lo[0], hi[0]], "ghost", 0.7))
+    return out
+
+
+def _plane(z=0.0, r=0.95, role="ghost"):
+    return L([iso(-r, -r, z), iso(r, -r, z), iso(r, r, z), iso(-r, r, z), iso(-r, -r, z)], role, 0.8)
+
+
+def _arrow3(z0, z1, role="hot"):
+    """Flecha vertical (en el centro del prisma) de z0 a z1."""
+    a, b = iso(0, 0, z0), iso(0, 0, z1)
+    if math.dist(a, b) < 0.08:
+        return []
+    return [L([a, b], role, 1.0), F(arrow_head(b, a, 0.2), role)]
+
+
+def fin_solid(t, h):
+    """Press solid: el dibujo plano se levanta como un sólido (el prisma crece y vuelve)."""
+    f = 0.25 + 0.75 * _ping(t, h, 0.55)
+    z0 = -0.45
+    hgt = 1.05 * f
+    return [L([iso(-0.75, -0.75, z0), iso(0.75, -0.75, z0), iso(0.75, 0.75, z0), iso(-0.75, 0.75, z0), iso(-0.75, -0.75, z0)], "ink", 0.8)] \
+        + _prism(z0, z0 + hgt) + _arrow3(z0 + hgt, z0 + hgt + 0.34)
+
+
+def solid_one(t, h):
+    """Un lado: el sólido sale del plano del sketch hacia un lado."""
+    f = 0.25 + 0.75 * _ping(t, h, 0.55)
+    return [_plane(-0.4)] + _prism(-0.4, -0.4 + 1.0 * f) + _arrow3(-0.4 + 1.0 * f, -0.4 + 1.0 * f + 0.3)
+
+
+def solid_sym(t, h):
+    """Simétrico: crece igual a los dos lados del plano."""
+    f = 0.25 + 0.75 * _ping(t, h, 0.55)
+    d = 0.62 * f
+    out = _prism(-d, d)
+    out.append(_plane(0.0, 0.95, "hot"))
+    out += _arrow3(d, d + 0.28) + _arrow3(-d, -d - 0.28)
+    return out
+
+
+def solid_two(t, h):
+    """Dos lados: una distancia a cada lado, cada una la suya."""
+    f = _ping(t, h, 0.55)
+    up = 0.35 + 0.5 * f
+    dn = 0.28 + 0.18 * (1 - f)
+    out = _prism(-dn, up)
+    out.append(_plane(0.0, 0.95, "hot"))
+    out += _arrow3(up, up + 0.26) + _arrow3(-dn, -dn - 0.22, "main")
+    return out
+
+
+def _corner(p_from, p_corner, p_to, kind, w):
+    """Esquina sin bisel, con chaflán (recta), fillet (curva) o arco (curva suave)."""
+    if kind is None or w <= 0.01:
+        return [p_corner]
+
+    def toward(p, q, d):
+        L_ = math.dist(p, q) or 1.0
+        return (p[0] + (q[0] - p[0]) / L_ * d, p[1] + (q[1] - p[1]) / L_ * d)
+    a, b = toward(p_corner, p_from, w), toward(p_corner, p_to, w)
+    if kind == "chamfer":
+        return [a, b]
+    bulge = 1.0 if kind == "fillet" else 0.45
+    out = []
+    for i in range(9):
+        u = i / 8
+        lin = (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
+        q = ((1 - u) ** 2 * a[0] + 2 * u * (1 - u) * p_corner[0] + u * u * b[0],
+             (1 - u) ** 2 * a[1] + 2 * u * (1 - u) * p_corner[1] + u * u * b[1])
+        out.append((lin[0] + (q[0] - lin[0]) * bulge, lin[1] + (q[1] - lin[1]) * bulge))
+    return out
+
+
+def _sedge(t, h, start, end):
+    """Perfil del sólido visto de lado: abajo el plano del sketch (inicio), arriba el otro extremo (final).
+    Se biselan las esquinas pedidas y el ancho del bisel late con el ratón."""
+    w = 0.24 + 0.1 * h * math.sin(TAU * 0.9 * t)
+    x0, x1, y0, y1 = -0.55, 0.55, -0.62, 0.62
+    BL, BR, TR, TL = (x0, y0), (x1, y0), (x1, y1), (x0, y1)
+    prof = (_corner(TL, BL, BR, start, w) + _corner(BL, BR, TR, start, w)
+            + _corner(BR, TR, TL, end, w) + _corner(TR, TL, BL, end, w))
+    prof.append(prof[0])
+    plain = [BL, BR, TR, TL, BL]
+    tris = [(prof[0], prof[i], prof[i + 1]) for i in range(1, len(prof) - 2)]
+    return [F(tris, "soft"), L(plain, "ghost", 0.8), L([(-0.98, y0), (0.98, y0)], "ink", 0.8), L(prof, "main", 1.4)]
+
+
+def sedge_chamfer(t, h):
+    return _sedge(t, h, "chamfer", None)
+
+
+def sedge_fillet(t, h):
+    return _sedge(t, h, "fillet", None)
+
+
+def sedge_arc(t, h):
+    return _sedge(t, h, "arc", None)
+
+
+def sedge_echamfer(t, h):
+    return _sedge(t, h, None, "chamfer")
+
+
+def sedge_efillet(t, h):
+    return _sedge(t, h, None, "fillet")
+
+
 ICONS = {"FIN_YES": fin_yes, "FIN_KEEP": fin_keep, "FIN_DISCARD": fin_discard,
          "FIN_SKETCH": fin_sketch, "FIN_CURVE": fin_curve, "FIN_FACE": fin_face, "FIN_BOOLEAN": fin_boolean,
          "FIN_NEWFACE": fin_newface, "FIN_FACECUT": fin_facecut,
          "BOOL_CUT": bool_cut, "BOOL_SLICE": bool_slice, "BOOL_INTERSECT": bool_intersect, "BOOL_JOIN": bool_join,
          "BOOL_INSET": bool_inset, "BOOL_EXTRACT": bool_extract,
          "EDGE_CHAMFER": edge_chamfer, "EDGE_FILLET": edge_fillet, "EDGE_ARC": edge_arc,
-         "EDGE_FCHAMFER": edge_fchamfer, "EDGE_FFILLET": edge_ffillet, "EDGE_DEPTH": edge_depth, "EDGE_FLIP": flip}
+         "EDGE_FCHAMFER": edge_fchamfer, "EDGE_FFILLET": edge_ffillet, "EDGE_DEPTH": edge_depth, "EDGE_FLIP": flip,
+         "FIN_SOLID": fin_solid, "SOLID_ONE": solid_one, "SOLID_SYM": solid_sym, "SOLID_TWO": solid_two,
+         "SEDGE_CHAMFER": sedge_chamfer, "SEDGE_FILLET": sedge_fillet, "SEDGE_ARC": sedge_arc,
+         "SEDGE_ECHAMFER": sedge_echamfer, "SEDGE_EFILLET": sedge_efillet}

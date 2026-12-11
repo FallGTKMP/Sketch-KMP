@@ -32,6 +32,9 @@ def begin_session(context, op, obj=None, sketch_type=None):
         k = getattr(obj, "kmp_cut", None)
         if k is not None and k.is_cutter and k.source is not None:
             obj = k.source                                  # editar el cortador = editar su sketch (el corte lo sigue)
+        ks = getattr(obj, "kmp_solid", None)
+        if ks is not None and ks.is_solid and ks.source is not None:
+            obj = ks.source                                 # editar el sólido = editar su sketch (el sólido lo sigue)
     if obj is not None:
         if obj.mode != 'OBJECT':
             op.report({'ERROR'}, "Leave %s mode on that object before editing its sketch" % obj.mode.title())

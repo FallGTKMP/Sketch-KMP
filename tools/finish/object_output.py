@@ -48,6 +48,10 @@ def rebuild(ob, sk, role=None, plane=None):
     if k is not None and k.is_cutter:                 # un cortador se regenera como prisma, no como sketch plano
         from ...live_cut import prism
         return prism.rebuild(ob, sk)
+    ks = getattr(ob, "kmp_solid", None)
+    if ks is not None and ks.is_solid:                # un sólido (Press solid) se regenera como sólido
+        from ...press_solid import build as solid_build
+        return solid_build.rebuild(ob, sk)
     role = role or ob.get(C.ROLE_PROP, 'SKETCH')
     if plane is None and ob.get(SURFACE_PROP):                # sketch sobre una superficie: sigue pegado a ella
         from ...core import surface_plane

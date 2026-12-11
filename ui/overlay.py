@@ -289,9 +289,15 @@ def draw_hint(S, sc):
     """Línea de ayuda abajo a la izquierda."""
     if S.livecut:
         ob = bpy.data.objects.get(S.livecut["ob"])
-        d = ob.kmp_cut.depth if ob is not None else 0.0
-        s = "Live boolean depth: %s%s    Move the mouse = depth   Click / Enter = confirm   Type a number   Esc = cancel" % (
-            S.fmt(abs(d)), " (outwards)" if d < 0 else "") + ("   [typing: %s]" % S.livecut["buf"] if S.livecut["buf"] else "")
+        from ..live_cut.props import props_of
+        d = props_of(ob).depth if ob is not None else 0.0
+        if S.livecut.get("solid"):
+            s = "Press solid distance: %s%s    Move the mouse = distance   Click / Enter = confirm   Type a number   Esc = cancel" % (
+                S.fmt(abs(d)), " (flipped)" if d > 0 else "")
+        else:
+            s = "Live boolean depth: %s%s    Move the mouse = depth   Click / Enter = confirm   Type a number   Esc = cancel" % (
+                S.fmt(abs(d)), " (outwards)" if d < 0 else "")
+        s += ("   [typing: %s]" % S.livecut["buf"] if S.livecut["buf"] else "")
     elif S.stage == 'PLANE' and S.rigid:
         s = "Click one %s: fixed 45 deg plane%s.  Shift + wheel = other solution" % (
             "vertex" if S.pick_mode == 'VERT' else "edge", "" if S.pick_mode == 'VERT' else " at its midpoint")

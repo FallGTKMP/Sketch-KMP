@@ -460,10 +460,35 @@ def _wrap(bm, patch, L, straight=False):
         v.co = Vector((w[0] + n[0] * z, w[1] + n[1] * z, w[2] + n[2] * z))
 
 
-def build_bm(sk, depth, k=None, patch=None):
+def _solid_steps(k, front, back, sk):
+    """Alturas de un SÓLIDO (Press solid): de u = -back (lado del sketch, o el otro lado) a u = front. Los biseles van hacia
+    DENTRO en las dos puntas (aristas redondeadas o achaflanadas del sólido): en el inicio el perfil de la boca reflejado, en
+    el final el del fondo. Devuelve [(o, u)]."""
+    u_a, u_b = -back, front
+    T = max(u_b - u_a, MIN_DEPTH)
+    loops, _o = sk.loops()
+    small = min([min(max(p[0] for p in l) - min(p[0] for p in l), max(p[1] for p in l) - min(p[1] for p in l)) for l in loops] or [T])
+    if k is None:
+        return [(0.0, u_a), (0.0, u_b)]
+    fl, wf = flare.floor_profile(k.fchamfer_width if k.fchamfer_on else 0.0, k.fchamfer_segments,
+                                 k.ffillet_width if k.ffillet_on else 0.0, k.ffillet_segments, limit=min(T * 0.45, small * 0.4))
+    sp, _ws = flare.profile(k.chamfer_width if k.chamfer_on else 0.0, k.fillet_width if k.fillet_on else 0.0, k.fillet_segments,
+                            k.arc_width if k.arc_on else 0.0, k.arc_segments, k.arc_profile,
+                            limit=min((T - wf) * 0.9, small * 0.4), chamfer_seg=k.chamfer_segments)
+    steps = [(-o, u_a + u) for o, u in sp] if sp else [(0.0, u_a)]      # la boca reflejada: el contorno se mete hacia dentro
+    if fl:
+        steps += [(0.0, u_b - wf)] + [(o, u_b - wf + u) for o, u in fl]
+    else:
+        steps += [(0.0, u_b)]
+    return steps
+
+
+def build_bm(sk, depth, k=None, patch=None, solid=None):
     """bmesh del prisma en coordenadas del plano del sketch (z = normal). depth > 0 va hacia dentro (-z); < 0 hacia fuera (+z).
     Sobresale un poco por el lado del plano para que el corte no quede justo sobre la superficie. Si hay borde (chamfer / fillet / arco)
     el prisma se ensancha en la boca como un embudo: el Boolean solo cambia el borde del corte, nunca otras aristas de la malla.
+    solid (Press solid): None = cortador; un número = cuánto sale el sólido hacia el otro lado del plano (0 = un solo lado).
+    Un sólido empieza justo en el plano (sin sobresalir) y sus biseles redondean sus propias aristas.
     None si no hay formas cerradas."""
     if abs(depth) < MIN_DEPTH:
         depth = MIN_DEPTH if depth >= 0 else -MIN_DEPTH
@@ -484,15 +509,18 @@ def build_bm(sk, depth, k=None, patch=None):
             conv = lambda p: patch.to_2d(unf.to_world(p))
     sgn = 1.0 if depth >= 0 else -1.0
     D = abs(depth)
-    prof, W, fl, Wf = _edges(k, depth, sk)
     fpolys = patch.face_polys() if patch is not None else []
     facet = bool(fpolys)                                      # la tapa y las paredes copian las caras de la superficie
     fedges = _face_edges(fpolys) if facet else []
-    steps = [(W, -eps)] + prof if prof else [(0.0, -eps)]
-    if fl:
-        steps += [(0.0, D - Wf)] + [(o, D - Wf + u) for o, u in fl]
+    if solid is not None:
+        steps = _solid_steps(k, D, max(float(solid), 0.0), sk)
     else:
-        steps += [(0.0, D)]
+        prof, W, fl, Wf = _edges(k, depth, sk)
+        steps = [(W, -eps)] + prof if prof else [(0.0, -eps)]
+        if fl:
+            steps += [(0.0, D - Wf)] + [(o, D - Wf + u) for o, u in fl]
+        else:
+            steps += [(0.0, D)]
     bm = bmesh.new()
     for outer, holes in groups:
         loops2 = [(list(r), True) for r in [outer]] + [(list(r), False) for r in holes]
@@ -592,4 +620,10 @@ def update_cutters(source, sk=None):
         if k is not None and k.is_cutter and k.source == source:
             if rebuild(ob, sk):
                 n += 1
+    try:                                                       # los sólidos de Press solid que siguen a este sketch
+        from ..press_solid import build as solid_build
+        n += solid_build.update_solids(source, sk)
+    except Exception:
+        import traceback
+        traceback.print_exc()
     return n

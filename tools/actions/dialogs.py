@@ -19,8 +19,8 @@ def dialog_event(op, context, S, event, value, m):
             if layout.inside(rect, *m):
                 return dialog_action(op, context, S, bid)
     elif event.type == 'ESC' and value == 'PRESS':
-        if S.dialog in ('CUTS', 'CUTS_EDIT'):
-            S.dialog = 'POST' if S.dialog == 'CUTS' else 'POSTMESH'      # vuelve a la ventana anterior
+        if S.dialog in ('CUTS', 'CUTS_EDIT', 'SOLIDS', 'SOLIDS_EDIT'):
+            S.dialog = 'POST' if S.dialog in ('CUTS', 'SOLIDS') else 'POSTMESH'      # vuelve a la ventana anterior
         else:
             if S.dialog in ('POST', 'POSTMESH'):
                 S.stage = 'DRAW'
@@ -42,6 +42,10 @@ def dialog_action(op, context, S, bid):
             return finish(op, context, S)
     elif kind in ('CUTS', 'CUTS_EDIT'):
         return cut_action(op, context, S, bid, kind == 'CUTS_EDIT')
+    elif kind in ('SOLIDS', 'SOLIDS_EDIT'):
+        return solid_action(op, context, S, bid, kind == 'SOLIDS_EDIT')
+    elif kind in ('POST', 'POSTMESH') and bid == 'SOLID':
+        S.dialog = 'SOLIDS' if kind == 'POST' else 'SOLIDS_EDIT'
     elif kind == 'POST' and bid == 'CUTS':
         S.dialog = 'CUTS'
     elif kind == 'POSTMESH' and bid == 'CUTS':
@@ -69,6 +73,25 @@ def cut_action(op, context, S, bid, edit):
         ok, msg = False, "The cut failed (see the console). Nothing was closed: try another mode or Back"
     S.msg = msg
     if not ok:                                          # el aviso se ve también como los de Blender
+        try:
+            op.report({'WARNING'}, msg)
+        except Exception:
+            pass
+    S.area.tag_redraw()
+    return {'RUNNING_MODAL'}
+
+
+def solid_action(op, context, S, bid, edit):
+    """Botón de la ventana Press solid: empieza el sólido vivo (no destructivo). Un fallo nunca cierra el sketch."""
+    import traceback
+    from ...press_solid import create
+    try:
+        ok, msg = create.begin(context, S, bid, edit)
+    except Exception:
+        traceback.print_exc()
+        ok, msg = False, "Press solid failed (see the console). Nothing was closed: try another extent or Esc"
+    S.msg = msg
+    if not ok:
         try:
             op.report({'WARNING'}, msg)
         except Exception:

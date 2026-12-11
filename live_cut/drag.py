@@ -8,7 +8,7 @@ from __future__ import annotations
 import bpy
 from bpy_extras import view3d_utils
 
-from .props import booleans_of
+from .props import booleans_of, props_of
 
 
 def _cutter(S):
@@ -36,12 +36,17 @@ def live_event(op, context, S, event, m, inside):
     if cutter is None:
         S.livecut = None
         return {'RUNNING_MODAL'}
-    t, k = event.type, cutter.kmp_cut
+    t, k = event.type, props_of(cutter)
+    solid = S.livecut.get("solid", False)
     if t == 'MOUSEMOVE':
         if inside and not S.livecut["buf"]:
             v = depth_at(S, m)
             if v is not None:
-                k.depth = v
+                if solid:
+                    from ..press_solid.create import set_depth
+                    set_depth(k, v)
+                else:
+                    k.depth = v
             S.area.tag_redraw()
         return {'PASS_THROUGH'}
     if event.value != 'PRESS':
@@ -52,10 +57,19 @@ def live_event(op, context, S, event, m, inside):
             if v is None:
                 S.msg = "Could not read '%s'" % S.livecut["buf"]
                 return {'RUNNING_MODAL'}
+            if solid and k.depth < 0 and v > 0:              # escrito: positivo = hacia fuera, como al arrastrar
+                v = -v
             k.depth = v
+        if solid:
+            from ..press_solid import create as solid_create
+            return solid_create.confirm(context, S, cutter)
         return confirm(context, S, cutter)
     if t in {'ESC', 'RIGHTMOUSE'}:
-        cancel(S, cutter)
+        if solid:
+            from ..press_solid import create as solid_create
+            solid_create.cancel(S, cutter)
+        else:
+            cancel(S, cutter)
     elif t == 'BACK_SPACE':
         S.livecut["buf"] = S.livecut["buf"][:-1]
     elif event.unicode and len(event.unicode) == 1 and event.unicode.isprintable():

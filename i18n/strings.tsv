@@ -654,3 +654,40 @@ Zoom: drag up / down	Zoom: drag up / down	Zoom: arrastra arriba / abajo	Zoom: ar
 Ángulo vivo (°)	Sharp angle (°)	Ángulo vivo (°)	Ângulo vivo (°)	Pembe kali (°)	Zawita ḥarripta (°)
 This curved-surface sketch was made with an older version and can't be edited: draw it again	This curved-surface sketch was made with an older version and can't be edited: draw it again	Este sketch sobre superficie curva se hizo con una versión anterior y no se puede editar: dibújalo de nuevo	Este sketch em superfície curva foi feito com uma versão anterior e não pode ser editado: desenhe-o de novo	Sketch hii ya uso uliopinda ilitengenezwa kwa toleo la zamani na haiwezi kuhaririwa: ichore tena	This curved-surface sketch was made with an older version and can't be edited: draw it again
 This surface curves in two directions (like a sphere): unfolded, the shape does not close. Use Multiple Planes > Project for this cut	This surface curves in two directions (like a sphere): unfolded, the shape does not close. Use Multiple Planes > Project for this cut	Esta superficie se curva en dos direcciones (como una esfera): desplegada, la forma no cierra. Usa Multiple Planes > Project para este corte	Esta superfície curva em duas direções (como uma esfera): desdobrada, a forma não fecha. Use Multiple Planes > Project para este corte	Uso huu umepinda pande mbili (kama tufe): ukikunjuliwa, umbo halifungiki. Tumia Multiple Planes > Project kwa ukataji huu	This surface curves in two directions (like a sphere): unfolded, the shape does not close. Use Multiple Planes > Project for this cut
+Press solid	Press solid	Sólido extruido	Sólido extrudado		
+Press Solid	Press Solid	Sólido extruido	Sólido extrudado		
+Press solid - leaves Edit Mode	Press solid - leaves Edit Mode	Sólido extruido - sale del Modo Edición	Sólido extrudado - sai do Modo Edição		
+Extruded editable solid	Extruded editable solid	Sólido extruido editable	Sólido extrudado editável		
+Choosing an extent finishes the sketch (kept in the Sketch folder); then set the distance with the mouse. Esc = back	Choosing an extent finishes the sketch (kept in the Sketch folder); then set the distance with the mouse. Esc = back	Elegir una extensión termina el sketch (se guarda en la carpeta Sketch); luego eliges la distancia con el ratón. Esc = volver	Escolher uma extensão termina o sketch (fica na pasta Sketch); depois escolha a distância com o mouse. Esc = voltar		
+One side	One side	Un lado	Um lado		
+Symmetric	Symmetric	Simétrico	Simétrico		
+Two sides	Two sides	Dos lados	Dois lados		
+Out from the sketch	Out from the sketch	Sale desde el sketch	Sai do sketch		
+Same to both sides	Same to both sides	Igual a ambos lados	Igual para os dois lados		
+Own distance each side	Own distance each side	Distancia propia a cada lado	Distância própria de cada lado		
+Edit Press Solid	Edit Press Solid	Editar sólido extruido	Editar sólido extrudado		
+Extent	Extent	Extensión	Extensão		
+Distance (total)	Distance (total)	Distancia (total)	Distância (total)		
+Distance (flipped)	Distance (flipped)	Distancia (invertida)	Distância (invertida)		
+Other side	Other side	Otro lado	Outro lado		
+Other Side	Other Side	Otro lado	Outro lado		
+End chamfer	End chamfer	Chaflán final	Chanfro final		
+End fillet	End fillet	Fillet final	Fillet final		
+End Chamfer	End Chamfer	Chaflán final	Chanfro final		
+End Fillet	End Fillet	Fillet final	Fillet final		
+End chamfer width	End chamfer width	Ancho del chaflán final	Largura do chanfro final		
+End chamfer segments	End chamfer segments	Segmentos del chaflán final	Segmentos do chanfro final		
+End fillet width	End fillet width	Ancho del fillet final	Largura do fillet final		
+End fillet segments	End fillet segments	Segmentos del fillet final	Segmentos do fillet final		
+Start edge (sketch side)	Start edge (sketch side)	Arista inicial (lado del sketch)	Aresta inicial (lado do sketch)		
+End edge (far side)	End edge (far side)	Arista final (extremo opuesto)	Aresta final (extremo oposto)		
+Solid edges (optional; combine them)	Solid edges (optional; combine them)	Aristas del sólido (opcional; combínalas)	Arestas do sólido (opcional; combine-as)		
+Edit Sketch changes the solid live	Edit Sketch changes the solid live	Editar el sketch cambia el sólido en vivo	Editar o sketch muda o sólido ao vivo		
+Smooth Shading	Smooth Shading	Sombreado suave	Sombreamento suave		
+Show Sketch	Show Sketch	Mostrar sketch	Mostrar sketch		
+Hide Sketch	Hide Sketch	Ocultar sketch	Ocultar sketch		
+Make Independent	Make Independent	Hacer independiente	Tornar independente		
+Remove Sketch	Remove Sketch	Borrar el sketch	Remover o sketch		
+Press solid cancelled	Press solid cancelled	Sólido extruido cancelado	Sólido extrudado cancelado		
+Press solid needs a closed shape (lines and points alone can't make a solid)	Press solid needs a closed shape (lines and points alone can't make a solid)	El sólido extruido necesita una forma cerrada (con solo líneas y puntos no se hace un sólido)	O sólido extrudado precisa de uma forma fechada (só linhas e pontos não fazem um sólido)		
+Move the mouse to set the distance. Click = confirm (then the Edit Press Solid box opens for fillet / chamfer), type a number + Enter, Esc = cancel	Move the mouse to set the distance. Click = confirm (then the Edit Press Solid box opens for fillet / chamfer), type a number + Enter, Esc = cancel	Mueve el ratón para elegir la distancia. Clic = confirmar (luego se abre Editar sólido extruido para fillet / chaflán), escribe un número + Enter, Esc = cancelar	Mova o mouse para escolher a distância. Clique = confirmar (depois abre Editar sólido extrudado para fillet / chanfro), digite um número + Enter, Esc = cancelar		

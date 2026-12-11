@@ -65,8 +65,8 @@ def unit_info(scene):
     return us.scale_length, units.display_unit(us.system, us.length_unit)
 
 
-def field_text(k, fid, scene):
-    prop, _label, kind = FIELDS[fid]
+def field_text(k, fid, scene, fields=None):
+    prop, _label, kind = (fields or FIELDS)[fid]
     v = getattr(k, prop)
     if kind == "len":
         scale, sym = unit_info(scene)
@@ -78,9 +78,9 @@ def field_text(k, fid, scene):
     return ("%.2f" % v).rstrip("0").rstrip(".")
 
 
-def parse_field(k, fid, txt, scene):
+def parse_field(k, fid, txt, scene, fields=None):
     """Lee lo escrito y lo guarda; devuelve False si no se entiende."""
-    prop, _label, kind = FIELDS[fid]
+    prop, _label, kind = (fields or FIELDS)[fid]
     t = txt.strip().replace(",", ".")
     try:
         if kind == "len":
@@ -108,8 +108,33 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
     bl_label = "Edit Boolean"
     bl_options = {'REGISTER', 'UNDO'}
 
-    @staticmethod
-    def _find_cutter(context):
+    # lo que cambia entre cuadros (el de Press solid hereda este y cambia solo esto)
+    PROP = "kmp_cut"                                  # propiedad del objeto con sus valores
+    TITLE = "Edit Boolean"
+    MODES_LABEL = "Operation"
+    MODES_ = MODES
+    TOGGLES_ = TOGGLES
+    TOGGLE_ICON_ = TOGGLE_ICON
+    ROWS_ = (("Edge (mouth of the cut)", TOGGLES[:3]), ("Floor (where it ends)", TOGGLES[3:]))
+    FIELDS_ = FIELDS
+    ORDER_ = ORDER
+
+    def props(self, ob=None):
+        return getattr(ob if ob is not None else self.cutter, self.PROP)
+
+    def extra_fields(self, k):
+        """Campos que van justo debajo de la profundidad (según el modo)."""
+        return []
+
+    def drag_set(self, k, v):
+        """El ratón eligió la profundidad v (distancia al plano por su normal)."""
+        k.depth = v
+
+    def depth_suffix(self, k):
+        return " (out)" if k.depth < 0 else ""
+
+    @classmethod
+    def _find_cutter(cls, context):
         """El cortador elegido, o el del objeto / sketch elegido (el cortador suele estar oculto)."""
         ob = context.active_object
         if ob is not None and getattr(ob, "kmp_cut", None) is not None and ob.kmp_cut.is_cutter:
@@ -128,7 +153,7 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
     # ------------------------------------------------------------------ diseño del cuadro (sirve para dibujar y para pulsar)
     def box_layout(self, sc):
         """[(tipo, id, rect)] desde arriba; coordenadas de la región. Tipos: title, label, mode, field, toggle, button."""
-        k = self.cutter.kmp_cut
+        k = self.props()
         x0, top = self.box_pos(sc)
         w, rh, g = W * sc, ROW * sc, 6 * sc
         items, y = [], top
@@ -137,18 +162,20 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
         if _POS["min"]:                                     # minimizado: solo la barra del título
             return items
         y -= 34 * sc + 4 * sc
-        items.append(("label", "Operation", (x0, y - 16 * sc, x0 + w, y)))
+        items.append(("label", self.MODES_LABEL, (x0, y - 16 * sc, x0 + w, y)))
         y -= 16 * sc + 2 * sc
         cw, ch = (w - 2 * g) / 3, 62 * sc
-        for i, (mid, _n, _ic) in enumerate(MODES):
+        for i, (mid, _n, _ic) in enumerate(self.MODES_):
             r, c = divmod(i, 3)
             a_ = x0 + c * (cw + g)
             yy = y - r * (ch + g)
             items.append(("mode", mid, (a_, yy - ch, a_ + cw, yy)))
-        y -= 2 * (ch + g) + 4 * sc
-        items.append(("field", "depth", (x0, y - rh, x0 + w, y)))
-        y -= rh + 8 * sc
-        for title, row in (("Edge (mouth of the cut)", TOGGLES[:3]), ("Floor (where it ends)", TOGGLES[3:])):
+        y -= -(-len(self.MODES_) // 3) * (ch + g) + 4 * sc
+        for fid in ["depth"] + list(self.extra_fields(k)):
+            items.append(("field", fid, (x0, y - rh, x0 + w, y)))
+            y -= rh + 3 * sc
+        y -= 5 * sc
+        for title, row in self.ROWS_:
             items.append(("label", title, (x0, y - 16 * sc, x0 + w, y)))
             y -= 16 * sc + 2 * sc
             n = 3
@@ -158,9 +185,9 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
                 a_ = x0 + i * (tw_ + g)
                 items.append(("toggle", kind, (a_, y - th, a_ + tw_, y)))
             y -= th + 6 * sc
-        for kind, _l in TOGGLES:
+        for kind, _l in self.TOGGLES_:
             if getattr(k, kind.lower() + "_on"):
-                for fid in ORDER[kind]:
+                for fid in self.ORDER_[kind]:
                     items.append(("field", fid, (x0, y - rh, x0 + w, y)))
                     y -= rh + 3 * sc
         y -= 4 * sc
@@ -246,7 +273,7 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
             fx.disc(rr[2] - 8 * sc, rr[3] - 8 * sc, 3.5 * sc, (1, 1, 1, aa), 12)
 
     def _paint(self, ctx, cutter):
-        k = cutter.kmp_cut
+        k = self.props(cutter)
         sc = ctx.preferences.system.ui_scale
         clk = anim.clock()
         acc = tuple(HOVER[:3])
@@ -271,33 +298,32 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
                     for gy in range(3):
                         fx.disc(r[0] + (5 + gx * 5) * sc, r[1] + (11 + gy * 5) * sc, 1.4 * sc,
                                 (*fx.mix(DIMC[:3], acc, gh), o), 8)
-                text(r[0] + 18 * sc, r[1] + 10 * sc, "Edit Boolean", 16 * sc, (*TXT[:3], o))
+                text(r[0] + 18 * sc, r[1] + 10 * sc, self.TITLE, 16 * sc, (*TXT[:3], o))
                 nm = cutter.name
                 text(r[2] - tw(nm, 11 * sc) - 36 * sc, r[1] + 11 * sc, nm, 11 * sc, (*DIMC[:3], o))
             elif kind == "label":
                 text(r[0] + 2 * sc, r[1] + 3 * sc, ident, 10.5 * sc, (*DIMC[:3], o))
             elif kind == "mode":
-                name, icon = next((n, ic) for m, n, ic in MODES if m == ident)
+                name, icon = next((n, ic) for m, n, ic in self.MODES_ if m == ident)
                 self._card(r, "m" + ident, k.mode == ident, hover, icon, name, sc, clk, acc)
             elif kind == "toggle":
                 on = getattr(k, ident.lower() + "_on")
-                self._card(r, "t" + ident, on, hover, TOGGLE_ICON[ident], dict(TOGGLES)[ident], sc, clk, acc)
+                self._card(r, "t" + ident, on, hover, self.TOGGLE_ICON_[ident], dict(self.TOGGLES_)[ident], sc, clk, acc)
             elif kind == "field":
                 sel = ident == self.sel
                 hh = anim.follow(("lc_f", ident), 1.0 if (hover or sel) else 0.0, 16.0)
                 fx.rbox(r, (*fx.mix(PANEL_TOP[:3], tuple(c * 0.35 for c in acc), hh * 0.6), 1.0), 7 * sc)
                 fx.rbox_line(r, (*fx.mix(EDGE[:3], acc, 1.0 if sel else hh), 0.5 + 0.5 * hh), 7 * sc, (1.0 + 0.6 * hh) * sc)
-                label = FIELDS[ident][1]
+                label = self.FIELDS_[ident][1]
                 if ident == "depth":
                     LI.draw("EDGE_DEPTH", r[0] + 14 * sc, (r[1] + r[3]) / 2, 8 * sc, clk, hh, 1.0, 1.5 * sc)
                     if hh > 0.01:
                         anim.keep()
-                    if k.depth < 0:
-                        label += " (out)"
+                    label += self.depth_suffix(k)
                     if self.dragging:
                         label += "  - move the mouse, click to set"
                 lx = r[0] + (28 if ident == "depth" else 10) * sc
-                val = (self.buf + "|") if (sel and self.buf) else field_text(k, ident, bpy.context.scene)
+                val = (self.buf + "|") if (sel and self.buf) else field_text(k, ident, bpy.context.scene, self.FIELDS_)
                 text(lx, r[1] + 9 * sc, label, 12 * sc, TXT if sel else DIMC)
                 scrub = self.scrub is not None and self.scrub["fid"] == ident and self.scrub["moved"]
                 ah = anim.follow(("lc_arr", ident), 1.0 if (hover or scrub) and not (sel and self.buf) else 0.0, 16.0)
@@ -345,7 +371,7 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
             if reg is None:
                 return {'CANCELLED'}
             with context.temp_override(region=reg):
-                bpy.ops.architect.live_cut_edit('INVOKE_DEFAULT')
+                getattr(bpy.ops.architect, self.bl_idname.split(".", 1)[1])('INVOKE_DEFAULT')
             return {'FINISHED'}
         self.cutter = self._find_cutter(context)
         if self.cutter is not context.active_object:           # se eligió la pieza o el sketch: se edita su cortador
@@ -389,7 +415,7 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
         if not sc_["moved"] and abs(dx) < 4:
             return
         sc_["moved"] = True
-        prop, _label, kind = FIELDS[sc_["fid"]]
+        prop, _label, kind = self.FIELDS_[sc_["fid"]]
         v0 = sc_["v0"]
         fine = 0.1 if event.shift else 1.0
         if kind == "int":
@@ -402,7 +428,7 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
             if sc_["fid"] != "depth":
                 v = max(0.0, v)
         try:
-            setattr(self.cutter.kmp_cut, prop, v)
+            setattr(self.props(), prop, v)
         except Exception:
             pass
         self.area.tag_redraw()
@@ -427,7 +453,7 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
             traceback.print_exc()
         try:
             self.area.tag_redraw()
-            bpy.ops.ed.undo_push(message="Edit Boolean")
+            bpy.ops.ed.undo_push(message=self.TITLE)
         except Exception:
             pass
         return {'FINISHED'}
@@ -459,7 +485,7 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
         """Guarda lo escrito en el campo elegido."""
         if not self.buf:
             return True
-        ok = parse_field(self.cutter.kmp_cut, self.sel, self.buf, context.scene)
+        ok = parse_field(self.props(), self.sel, self.buf, context.scene, self.FIELDS_)
         if ok:
             self.buf = ""
         return ok
@@ -468,7 +494,7 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
         cutter = self._cutter()
         if cutter is None or context.area != self.area:
             return self.finish(context)
-        k = cutter.kmp_cut
+        k = self.props(cutter)
         if event.type == 'TIMER':
             if anim.busy():
                 self.area.tag_redraw()
@@ -493,7 +519,7 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
                 self.area.tag_redraw()
                 return {'RUNNING_MODAL'}
             if t in {'ESC', 'RIGHTMOUSE'} and event.value == 'PRESS':     # cancelar: vuelve el valor de antes
-                setattr(k, FIELDS[self.scrub["fid"]][0], self.scrub["v0"])
+                setattr(k, self.FIELDS_[self.scrub["fid"]][0], self.scrub["v0"])
                 self.scrub = None
                 self.area.tag_redraw()
                 return {'RUNNING_MODAL'}
@@ -525,7 +551,7 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
                 p0, n = mw.translation.copy(), (mw.to_3x3() @ Vector((0, 0, 1))).normalized()
                 v = depth_along(self.region, self.rv3d, p0, n, m)
                 if v is not None:
-                    k.depth = v
+                    self.drag_set(k, v)
             self.area.tag_redraw()
             return {'PASS_THROUGH'}
         if event.value != 'PRESS':
@@ -550,7 +576,7 @@ class ARCH_OT_live_cut_edit(bpy.types.Operator):
             elif kind == "field":
                 if self.buf and not self.commit(context):
                     return {'RUNNING_MODAL'}
-                prop = FIELDS[ident][0]                       # mantener y arrastrar = cambiar el valor; clic = escribirlo
+                prop = self.FIELDS_[ident][0]                 # mantener y arrastrar = cambiar el valor; clic = escribirlo
                 self.scrub = {"fid": ident, "x0": m[0], "v0": getattr(k, prop), "moved": False}
                 self.sel, self.dragging = None, False
             elif kind == "button":

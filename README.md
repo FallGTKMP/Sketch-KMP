@@ -1,7 +1,7 @@
 # Sketch KMP
 
 **Author:** FALL GT KMP (KMP = Kreative Mechanic Project)  
-**Version:** 0.62.2  
+**Version:** 0.63.0  
 **License:** GNU GPL v3 or later (see [LICENSE](LICENSE))  
 **Minimum Blender version:** 4.2.0  
 **Repository:** https://github.com/FallGTKMP/Sketch-KMP  
@@ -87,6 +87,8 @@ add-ons on the same language. It is not required.
 | How dimensions are solved | `core/solver.py` |
 | Face Cut / Create New Face | `tools/finish/mesh_output.py` and `quad_topology.py` (on Multiple Planes: `surface_cut.py`) |
 | Sketch / Face object in Object Mode | `tools/finish/object_output.py` |
+| Live booleans (Boolean modes, Edit Boolean box) | `live_cut/` (cutter mesh: `live_cut/prism.py`) |
+| Press solid (extruded solid that follows its sketch, Edit Press Solid box) | `press_solid/` (it reuses `live_cut/prism.py`) |
 | Which keys are accepted and which are blocked | `tools/actions/events.py` |
 | A Sidebar value | `properties/settings.py` |
 | The Sidebar panels | `ui/panels.py` |

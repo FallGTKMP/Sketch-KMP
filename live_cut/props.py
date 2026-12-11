@@ -28,6 +28,14 @@ def set_solver(m, solver):
         m.solver = solver
 
 
+def props_of(ob):
+    """Valores del objeto vivo: los del sólido (Press solid) o los del cortador."""
+    ks = getattr(ob, "kmp_solid", None)
+    if ks is not None and ks.is_solid:
+        return ks
+    return ob.kmp_cut
+
+
 def is_main(m):
     return m.name.startswith(MAIN)
 
